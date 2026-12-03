@@ -37,8 +37,32 @@ dispatch.
 | Plan or code review with independence | `pipeline_review` |
 | Inspect the role → model mapping | `pipeline_models` |
 
-All tools live in the `pipeline` namespace and are available inside Code Mode
-as `pipeline_dispatch`, `pipeline_parallel`, and so on.
+Pipeline tools live in the `pipeline` namespace and are available inside Code
+Mode as `pipeline_dispatch`, `pipeline_parallel`, and so on. Autonomy tools use
+the `goal` and `loop` namespaces (`goal_set`, `loop_create`, and so on).
+
+## Session autonomy
+
+The plugin also maps the harness-level autonomy features that Claude Code,
+Codex, Hermes, and Pi expose:
+
+| Feature | OpenCode command | OpenCode tools | Mechanism |
+|---|---|---|---|
+| Keep working until a condition is met | `/goal <condition>` | `goal_set`, `goal_status`, `goal_clear` | Session-scoped goal plus an `experimental.idle` hook that evaluates the transcript with a separate model. |
+| Run a prompt on an interval | `/loop <interval> <prompt>` | `loop_create`, `loop_list`, `loop_cancel`, `loop_clear` | OpenCode automation with a `prompt` action targeting the current session. |
+
+`/goal` is not a pipeline role. It is a session wrapper: the architect (or any
+other agent) keeps working, and the evaluator decides when the condition is
+met. The evaluator returns `met`, `not_met`, or `impossible`; `not_met` is fed
+back as the next instruction. A goal pauses on the turn/time/no-progress
+limits and resumes on the next message or `/goal resume`.
+
+`/loop` is also session-scoped. It creates an automation, so it survives
+restarts and expires after the configured number of days. It does not catch up
+missed runs. Use `/loop list` and `/loop stop <id>` to manage it.
+
+Workers have the `goal_*` and `loop_*` tools denied; autonomy belongs to the
+human-facing agent, not to a worker.
 
 ## Independence enforcement
 
@@ -116,3 +140,11 @@ This maps the skill's "isolate writers" guidance to OpenCode's worktree API.
 |---|---|
 | `/pipeline <objective>` | Switch to `pipeline-architect` and start a run. |
 | `/pipeline-status` | Show the workers for the current session. |
+| `/goal <condition>` | Keep working until a separate evaluator confirms the condition. |
+| `/goal` | Show the current goal. |
+| `/goal resume` | Reactivate a paused goal. |
+| `/goal clear` | Clear the goal. |
+| `/loop <interval> <prompt>` | Run a prompt on a recurring interval. |
+| `/loop list` | List the loops for this session. |
+| `/loop stop <id>` | Cancel one loop. |
+| `/loop clear` | Cancel every loop for this session. |

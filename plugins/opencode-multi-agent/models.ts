@@ -53,6 +53,22 @@ export interface PipelineOptions {
   agentPrefix?: string;
   /** Create a git worktree per writer worker. Default false. */
   worktrees?: boolean;
+  /** Enable the `/goal` command and its idle evaluator. Default true. */
+  goalEnabled?: boolean;
+  /** Model for the goal evaluator. Defaults to a small/fast model, then the session model. */
+  goalModel?: string | ModelRef;
+  /** Maximum evaluated turns before a goal pauses. Default 50. */
+  goalMaxTurns?: number;
+  /** Maximum wall-clock time before a goal pauses. Default 2 hours. */
+  goalTimeoutMs?: number;
+  /** Consecutive turns without tool use before a goal pauses. Default 3. */
+  goalNoProgressTurns?: number;
+  /** Enable the `/loop` command. Default true. */
+  loopEnabled?: boolean;
+  /** Default interval for `/loop` when none is given. Default "10 minutes". */
+  defaultLoopInterval?: string;
+  /** Days before a loop automation expires. Default 30. */
+  loopExpiresDays?: number;
 }
 
 export function normalizeOptions(raw: unknown): PipelineOptions {
@@ -82,6 +98,28 @@ export function normalizeOptions(raw: unknown): PipelineOptions {
         ? value.agentPrefix
         : "pipeline-",
     worktrees: value.worktrees === true,
+    goalEnabled: value.goalEnabled !== false,
+    goalModel: value.goalModel as PipelineOptions["goalModel"],
+    goalMaxTurns:
+      typeof value.goalMaxTurns === "number" ? value.goalMaxTurns : 50,
+    goalTimeoutMs:
+      typeof value.goalTimeoutMs === "number"
+        ? value.goalTimeoutMs
+        : 2 * 60 * 60 * 1000,
+    goalNoProgressTurns:
+      typeof value.goalNoProgressTurns === "number"
+        ? value.goalNoProgressTurns
+        : 3,
+    loopEnabled: value.loopEnabled !== false,
+    defaultLoopInterval:
+      typeof value.defaultLoopInterval === "string" &&
+      value.defaultLoopInterval.length > 0
+        ? value.defaultLoopInterval
+        : "10 minutes",
+    loopExpiresDays:
+      typeof value.loopExpiresDays === "number"
+        ? value.loopExpiresDays
+        : 30,
   };
 }
 

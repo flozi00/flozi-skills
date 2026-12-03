@@ -68,9 +68,27 @@ const NO_PIPELINE: PermissionRule[] = PIPELINE_TOOLS.map((action) => ({
   effect: "deny" as const,
 }));
 
+/** Autonomy belongs to the human-facing architect, not to workers. */
+const AUTONOMY_TOOLS = [
+  "goal_set",
+  "goal_status",
+  "goal_clear",
+  "loop_create",
+  "loop_list",
+  "loop_cancel",
+  "loop_clear",
+];
+
+const NO_AUTONOMY: PermissionRule[] = AUTONOMY_TOOLS.map((action) => ({
+  action,
+  resource: "*",
+  effect: "deny" as const,
+}));
+
 const READ_ONLY: PermissionRule[] = [
   { action: "*", resource: "*", effect: "allow" },
   ...NO_PIPELINE,
+  ...NO_AUTONOMY,
   { action: "edit", resource: "*", effect: "deny" },
   { action: "shell", resource: "*", effect: "deny" },
   { action: "subagent", resource: "*", effect: "deny" },
@@ -79,6 +97,7 @@ const READ_ONLY: PermissionRule[] = [
 const WRITE: PermissionRule[] = [
   { action: "*", resource: "*", effect: "allow" },
   ...NO_PIPELINE,
+  ...NO_AUTONOMY,
   { action: "subagent", resource: "*", effect: "deny" },
 ];
 
@@ -86,6 +105,7 @@ const WRITE: PermissionRule[] = [
 const VERIFY: PermissionRule[] = [
   { action: "*", resource: "*", effect: "allow" },
   ...NO_PIPELINE,
+  ...NO_AUTONOMY,
   { action: "edit", resource: "*", effect: "deny" },
   { action: "subagent", resource: "*", effect: "deny" },
 ];

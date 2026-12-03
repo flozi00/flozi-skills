@@ -101,9 +101,12 @@ Das Verzeichnis [`plugins/opencode-multi-agent/`](plugins/opencode-multi-agent/)
 - `pipeline-coder`, `pipeline-coder-reviewer`, `pipeline-test-agent`
 - `pipeline-integrator`
 - Tools: `pipeline_dispatch`, `pipeline_parallel`, `pipeline_collect`, `pipeline_status`, `pipeline_review`, `pipeline_models`
-- Commands: `/pipeline`, `/pipeline-status`
+- Autonomie-Tools: `goal_set`, `goal_status`, `goal_clear`, `loop_create`, `loop_list`, `loop_cancel`, `loop_clear`
+- Commands: `/pipeline`, `/pipeline-status`, `/goal`, `/loop`
 
 Reviewer laufen standardmäßig auf einem anderen Modell als ihr Gegenstück; `pipeline_review` und die Reviewer-Rollen verlangen dafür eine Counterpart-Session oder ein Counterpart-Modell.
+
+`/goal <Bedingung>` hält die Session am Arbeiten, bis ein separater Evaluator die Bedingung bestätigt. `/loop <Intervall> <Prompt>` legt eine wiederkehrende Automation an, z. B. `/loop 5m check the deploy`. Beide sind session-scoped; Details stehen in der Plugin-README.
 
 ### Installieren
 
