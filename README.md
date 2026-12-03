@@ -23,6 +23,8 @@ skills/<category>/<skill-name>/
 ├── references/       # optional — vertiefende Doku
 ├── scripts/          # optional — ausführbare Helper
 └── assets/           # optional — Vorlagen, Ressourcen
+
+plugins/<plugin-name>/  # optionale Agent-Plugins (z. B. OpenCode)
 ```
 
 Kategorien = Ordner unter `skills/` (z. B. `software-development/`, `design/`). Sie dienen nur der Ordnung — flache Agents (Claude Code, Codex, Copilot) bekommen die Skills beim Install ohne Kategorie-Ebene. Der `name` im Frontmatter muss immer exakt dem Skill-Verzeichnisnamen entsprechen.
@@ -89,6 +91,66 @@ Unterstützte Agents u. a.: `hermes-agent` (`~/.hermes/skills/`), `claude-code`,
 `--prune` räumt in flachen Zielen (Claude Code, Codex, Copilot) den kompletten Ordner auf; bei Hermes nur innerhalb der Kategorien, die es im Repo gibt — deine übrigen lokalen Hermes-Skills bleiben unangetastet.
 
 Neue Skills sind je nach Agent erst in **neuen Sessions** sichtbar — die meisten Loader initialisieren beim Session-Start.
+
+## OpenCode-Plugin: native Multi-Agent-Pipeline
+
+Das Verzeichnis [`plugins/opencode-multi-agent/`](plugins/opencode-multi-agent/) enthält ein natives OpenCode-V2-Plugin, das die Hierarchie aus `multi-agent-pipeline` als echte Agents, Tools und Commands registriert:
+
+- `pipeline-architect` (primary) als einzige Schnittstelle zum Menschen
+- `pipeline-planner`, `pipeline-researcher`, `pipeline-plan-reviewer`
+- `pipeline-coder`, `pipeline-coder-reviewer`, `pipeline-test-agent`
+- `pipeline-integrator`
+- Tools: `pipeline_dispatch`, `pipeline_parallel`, `pipeline_collect`, `pipeline_status`, `pipeline_review`, `pipeline_models`
+- Commands: `/pipeline`, `/pipeline-status`
+
+Reviewer laufen standardmäßig auf einem anderen Modell als ihr Gegenstück; `pipeline_review` und die Reviewer-Rollen verlangen dafür eine Counterpart-Session oder ein Counterpart-Modell.
+
+### Installieren
+
+```bash
+# global
+mkdir -p ~/.config/opencode/plugins/opencode-multi-agent
+cp -R plugins/opencode-multi-agent/. ~/.config/opencode/plugins/opencode-multi-agent/
+
+# oder projektlokal
+mkdir -p .opencode/plugins/opencode-multi-agent
+cp -R plugins/opencode-multi-agent/. .opencode/plugins/opencode-multi-agent/
+```
+
+Alternativ in `opencode.jsonc` eintragen:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["./plugins/opencode-multi-agent"]
+}
+```
+
+Modelle pro Rolle oder Tier konfigurieren:
+
+```jsonc
+{
+  "plugins": [
+    {
+      "package": "./plugins/opencode-multi-agent",
+      "options": {
+        "models": {
+          "architect": "plai/glm-selfhosted",
+          "planner": "plai/glm-selfhosted",
+          "plan-reviewer": "plai/deepseek-selfhosted",
+          "coder": "plai/qwen-flash-next-fp4-selfhosted",
+          "coder-reviewer": "plai/deepseek-selfhosted",
+          "test-agent": "plai/gemma4-31b-selfhosted",
+          "researcher": "plai/gemma4-e4b-selfhosted",
+          "integrator": "plai/deepseek-selfhosted"
+        }
+      }
+    }
+  ]
+}
+```
+
+Details, alle Optionen und die Tool-Schemas stehen in [`plugins/opencode-multi-agent/README.md`](plugins/opencode-multi-agent/README.md). Die OpenCode-spezifische Zuordnung der Skill-Rollen steht in [`skills/agent-orchestration/multi-agent-pipeline/references/opencode-plugin.md`](skills/agent-orchestration/multi-agent-pipeline/references/opencode-plugin.md).
 
 ## Neuen Skill anlegen
 

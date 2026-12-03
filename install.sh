@@ -7,6 +7,7 @@
 #   ./install.sh --target codex        only OpenAI Codex (~/.agents/skills/, flat)
 #   ./install.sh --target copilot      only GitHub Copilot (~/.copilot/skills/, flat)
 #   ./install.sh --target all          every target, regardless of detection
+#   ./install.sh --plugin              also install the OpenCode multi-agent plugin
 #   ./install.sh <category> ...        limit to category dirs
 #   ./install.sh --prune ...           also delete installed skill dirs missing in the repo
 # Compatible with macOS bash 3.2 (no mapfile, no associative arrays).
@@ -14,6 +15,7 @@ set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
 PRUNE=0
+PLUGIN=0
 TARGETS=()
 CATEGORIES=()
 TARGET_ARG=0
@@ -21,8 +23,9 @@ TARGET_ARG=0
 for arg in "$@"; do
   case "$arg" in
     --prune) PRUNE=1 ;;
+    --plugin) PLUGIN=1 ;;
     --target) TARGET_ARG=1 ;;
-    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) if [ "$TARGET_ARG" -eq 1 ]; then TARGETS+=("$arg"); TARGET_ARG=0; else CATEGORIES+=("$arg"); fi ;;
   esac
 done
@@ -103,5 +106,20 @@ for t in "${TARGETS[@]}"; do
   fi
   echo "synced ${#SKILLS[@]} skill(s) -> $t ($dest)"
 done
+
+if [ "$PLUGIN" -eq 1 ]; then
+  plugin_src="$SRC/plugins/opencode-multi-agent"
+  plugin_dest="$HOME/.config/opencode/plugins/opencode-multi-agent"
+  if [ ! -d "$plugin_src" ]; then
+    echo "Plugin not found: $plugin_src" >&2
+    exit 1
+  fi
+  mkdir -p "$(dirname "$plugin_dest")"
+  rsync -a --delete \
+    --exclude node_modules \
+    --exclude package-lock.json \
+    "$plugin_src/" "$plugin_dest/"
+  echo "installed OpenCode plugin -> $plugin_dest"
+fi
 
 echo "Done. New skills usually appear in NEW sessions."

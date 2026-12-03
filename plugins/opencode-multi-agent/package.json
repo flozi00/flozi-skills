@@ -1,0 +1,21 @@
+{
+  "name": "opencode-multi-agent",
+  "version": "0.1.0",
+  "description": "Native multi-agent pipeline for OpenCode: fixed role hierarchy, cross-model review, structured worker dispatch.",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "files": [
+    "*.ts",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@opencode/plugin": ">=2.4.0"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.4.4",
+    "typescript": "^5.9.0"
+  },
+  "license": "MIT"
+}
