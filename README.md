@@ -155,6 +155,41 @@ Modelle pro Rolle oder Tier konfigurieren:
 
 Details, alle Optionen und die Tool-Schemas stehen in [`plugins/opencode-multi-agent/README.md`](plugins/opencode-multi-agent/README.md). Die OpenCode-spezifische Zuordnung der Skill-Rollen steht in [`skills/agent-orchestration/multi-agent-pipeline/references/opencode-plugin.md`](skills/agent-orchestration/multi-agent-pipeline/references/opencode-plugin.md).
 
+## OpenCode-Plugin: Autoresearch
+
+Das Verzeichnis [`plugins/opencode-autoresearch/`](plugins/opencode-autoresearch/) portiert [pi-autoresearch](https://github.com/davebcn87/pi-autoresearch) (MIT) nach OpenCode: eine autonome Experiment-Schleife, die Ideen ausprobiert, Verbesserungen behält und aus Fehlschlägen lernt.
+
+- Tools: `experiment_init`, `experiment_run`
+- Command: `/autoresearch` mit `create`, `pause`, `resume`, `status`, `config`, `export`, `finalize`, `clear`, `help`
+- Skills: `autoresearch-create`, `autoresearch-finalize`, `autoresearch-hooks`
+- Dauerhaftes Log: `.auto/log.jsonl` (per `.git/info/exclude` aus Git herausgehalten)
+- Modi: einzelne Metrik oder 2+ Pareto-Objectives (`geomean` / `pareto`)
+
+Jeder Lauf wird gemessen, geloggt und bei `keep` committet; `discard`, `crash` und `checks_failed` werden auf den letzten behaltenen Stand zurückgerollt. Die Schleife läuft über den `experimental.idle`-Hook weiter und pausiert bei Esc, Fehlschlägen oder erreichten Limits.
+
+### Installieren
+
+```bash
+# global
+mkdir -p ~/.config/opencode/plugins/opencode-autoresearch
+cp -R plugins/opencode-autoresearch/. ~/.config/opencode/plugins/opencode-autoresearch/
+
+# oder projektlokal
+mkdir -p .opencode/plugins/opencode-autoresearch
+cp -R plugins/opencode-autoresearch/. .opencode/plugins/opencode-autoresearch/
+```
+
+Alternativ in `opencode.jsonc` eintragen:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["./plugins/opencode-autoresearch"]
+}
+```
+
+Details und alle Konfigurationsfelder stehen in [`plugins/opencode-autoresearch/README.md`](plugins/opencode-autoresearch/README.md).
+
 ## Neuen Skill anlegen
 
 1. `TEMPLATE.md` kopieren: `mkdir -p <category>/<skill-name> && cp TEMPLATE.md <category>/<skill-name>/SKILL.md`

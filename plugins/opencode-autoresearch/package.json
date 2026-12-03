@@ -1,0 +1,23 @@
+{
+  "name": "opencode-autoresearch",
+  "version": "0.1.0",
+  "description": "Autonomous experiment loop for OpenCode: keep what improves the metric, learn from what doesn't, never stop.",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "files": [
+    "*.ts",
+    "skills/**",
+    "README.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "@opencode/plugin": ">=2.4.0"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.4.4",
+    "typescript": "^5.9.0"
+  },
+  "license": "MIT"
+}
