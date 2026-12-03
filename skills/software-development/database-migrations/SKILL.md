@@ -29,6 +29,7 @@ dialect is shown.
 - Adding, renaming, or dropping a column, table, index, or constraint on a
   table that is live and serving traffic.
 - Backfilling or rewriting existing rows.
+- Writing the tests for a data-backfill migration — the defensive branches over legacy rows.
 - Planning a release that changes both schema and the code that reads it.
 - Reviewing someone else's migration before it runs against production.
 - **When NOT to use:** greenfield schemas with no live data (just write
@@ -181,6 +182,31 @@ for minutes. Test where the data volume and shape are real:
 - **Test the rollback** if the migration claims to be reversible.
 - **Test on the real engine version.** DDL behaviour differs across major
   versions; a staging cluster on a different version proves nothing.
+
+### Test the Data Path, Not Just the DDL
+
+A backfill migration is code over legacy rows. The schema-diff and
+chain-integrity tests run on empty databases and never execute the
+transformation, so the backfill needs its own test:
+
+- **Seed only states reachable at the revision under test.** Walk the
+  revision's ancestors first — an earlier migration may already normalize
+  the hostile shape, and the production column type may reject it at write
+  time. A test that goes red on correct code trains the next reader to
+  distrust the suite.
+- **Expect the driver to deserialize on fetch.** A typed column shim applies
+  its JSON deserializer when the row is read, so a malformed seed value
+  crashes in the result processor — outside the migration's own error
+  handling — and masquerades as a migration bug.
+- **One seeded row per defensive branch**: null, wrong container shape,
+  missing required field, unit and range edges on numbers, and each skip
+  filter. Assert skipped rows stay skipped and good rows land converted.
+- **Shrink the batch constant to exercise the flush path** instead of
+  generating thousands of fixture rows.
+
+`references/migration-data-path-tests.md` carries the chain-order recipe and
+the window analysis for installed side effects;
+`scripts/alembic_chain_order.py` is the reachability probe.
 
 ## Versioning
 

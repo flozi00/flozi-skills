@@ -56,6 +56,33 @@ an update" a non-event.
 - **Emergency:** if a red state must land (rare), fix it in the same push —
   never leave it for later.
 
+## Committing While Another Lane Holds WIP in the Same Files
+
+Parallel agent lanes share one working tree. When a file you must commit
+also carries another lane's uncommitted work, never `git add` the whole
+file — that commits their half-finished state under your message. First
+check the foreign diff does not overlap your hunks
+(`git diff <file> | grep '^@@'`); if it does, wait for the lane to commit
+or stage hunks interactively. If it does not, isolate:
+
+1. Copy the combined files to a scratch directory.
+2. `git checkout HEAD -- <files>` to restore the committed state.
+3. Re-apply only your edits — the same patches, now against pristine
+   content; they apply cleanly because the regions are disjoint.
+4. Re-run the touched tests on the isolated state, then commit.
+5. Copy the scratch copies back: the tree is again HEAD plus their WIP,
+   with your hunks already committed and invisible in the diff.
+
+Verify with `git show --stat` that the commit holds only your lines and
+that only foreign changes remain unstaged. While foreign WIP is present,
+scope formatters to the files you are about to commit — a tree-wide
+`prettier --write` reformats their work too.
+
+When origin ships a fix that is a superset of your unpushed local fix,
+drop yours instead of keeping a duplicate: compare the diffs first, stash
+foreign WIP, then `GIT_SEQUENCE_EDITOR="sed -i '/<sha>/d'" git rebase -i
+origin/<base>`. Keep yours only if it does something theirs does not.
+
 ## Deploy Safety
 
 - **Migrations:** expand (add nullable/new) → deploy → contract (remove
