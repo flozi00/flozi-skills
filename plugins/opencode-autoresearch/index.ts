@@ -31,15 +31,35 @@ export default Plugin.define({
     const options = normalizeOptions(ctx.options);
     const cleanups: Array<() => Promise<void> | void> = [];
 
-    await registerSkills(ctx);
-    await registerExperimentTools(ctx);
+    // Register each concern independently. A failure in one (for example, a
+    // skills API that an older OpenCode does not expose) must never prevent
+    // the tools and commands from registering, or vice versa.
+    try {
+      await registerSkills(ctx);
+    } catch (error) {
+      console.error("[autoresearch] failed to register skills:", error);
+    }
 
-    const controller = await registerAutoresearch(ctx, options);
-    cleanups.push(() => controller.dispose());
+    try {
+      await registerExperimentTools(ctx);
+    } catch (error) {
+      console.error("[autoresearch] failed to register tools:", error);
+    }
+
+    try {
+      const controller = await registerAutoresearch(ctx, options);
+      cleanups.push(() => controller.dispose());
+    } catch (error) {
+      console.error("[autoresearch] failed to register command/hooks:", error);
+    }
 
     return async () => {
       for (const cleanup of cleanups) {
-        await cleanup();
+        try {
+          await cleanup();
+        } catch (error) {
+          console.error("[autoresearch] cleanup failed:", error);
+        }
       }
     };
   },

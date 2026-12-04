@@ -32,6 +32,7 @@ interface PersistedLoop {
   phase: LoopState["phase"];
   resumes: number;
   sinceCompaction: number;
+  logged: boolean;
 }
 
 const STORAGE_PREFIX = "autoresearch:";
@@ -98,6 +99,7 @@ export async function saveLoop(
     phase: runtime.loop.phase,
     resumes: runtime.loop.resumes,
     sinceCompaction: runtime.loop.sinceCompaction,
+    logged: runtime.loop.logged,
   };
   try {
     await ctx.storage.set(

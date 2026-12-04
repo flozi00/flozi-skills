@@ -56,6 +56,11 @@ import {
 const BENCHMARK_GUARDRAIL =
   "Be careful not to overfit to the benchmarks and do not cheat on the benchmarks.";
 
+const TOOL_REQUIREMENT =
+  "You MUST call the `experiment_init` tool once, then call `experiment_run` for EVERY attempt. " +
+  "Do NOT benchmark by hand in `shell`, and do NOT write `.auto/log.jsonl` yourself; " +
+  "only an experiment logged by `experiment_run` continues the loop.";
+
 const NOTICES: Record<Notice, string> = {
   paused:
     "Autoresearch paused — resume with '/autoresearch resume'; stop with finalize or delete .auto",
@@ -210,7 +215,13 @@ async function kickoff(
   const playbook = effect.playbook && hasPlaybook(workDir);
 
   if (playbook) {
-    const text = [steer, "Autoresearch mode active.", effect.goal, BENCHMARK_GUARDRAIL]
+    const text = [
+      steer,
+      "Autoresearch mode active.",
+      effect.goal,
+      BENCHMARK_GUARDRAIL,
+      TOOL_REQUIREMENT,
+    ]
       .filter(Boolean)
       .join(" ");
     await ctx.session.prompt({ sessionID, text });
@@ -222,6 +233,7 @@ async function kickoff(
     "Autoresearch mode active. Use the autoresearch-create skill to set up the session.",
     effect.goal,
     BENCHMARK_GUARDRAIL,
+    TOOL_REQUIREMENT,
   ]
     .filter(Boolean)
     .join(" ");
@@ -349,54 +361,67 @@ export async function registerAutoresearch(
   const registrations: Array<{ dispose: () => Promise<void> }> = [];
 
   // Continue the loop when a turn that logged an experiment goes idle.
-  registrations.push(
-    await ctx.session.hook("experimental.idle", async ({ sessionID, background }) => {
-      if (options.enabled === false) return;
-      if (background.length > 0) return;
+  try {
+    registrations.push(
+      await ctx.session.hook("experimental.idle", async ({ sessionID, background }) => {
+        if (options.enabled === false) return;
+        if (background.length > 0) return;
 
-      const runtime = await getRuntime(ctx, sessionID);
-      if (runtime.loop.phase !== "on") return;
-      if (!runtime.loop.logged) return;
+        const runtime = await getRuntime(ctx, sessionID);
+        if (runtime.loop.phase !== "on") return;
+        if (!runtime.loop.logged) return;
 
-      reloadState(runtime);
-      const workDir = resolveWorkDir(runtime.directory);
-      await dispatch(ctx, sessionID, {
-        type: "idle",
-        failureStreak: failureStreakOf(runtime),
-        compactEvery: readCompactEvery(runtime.directory),
-        contextOverLimit: false,
-        playbook: hasPlaybook(workDir),
-      });
-    }),
-  );
+        reloadState(runtime);
+        const workDir = resolveWorkDir(runtime.directory);
+        await dispatch(ctx, sessionID, {
+          type: "idle",
+          failureStreak: failureStreakOf(runtime),
+          compactEvery: readCompactEvery(runtime.directory),
+          contextOverLimit: false,
+          playbook: hasPlaybook(workDir),
+        });
+      }),
+    );
+  } catch (error) {
+    console.error("[autoresearch] failed to register idle hook:", error);
+  }
 
   // Replace the default LLM summary with the deterministic autoresearch view.
-  registrations.push(
-    await ctx.session.hook("compaction", async (input) => {
-      if (options.enabled === false) return;
-      const runtime = await getRuntime(ctx, input.sessionID);
-      if (runtime.loop.phase === "off") return;
-      const workDir = resolveWorkDir(runtime.directory);
-      input.result = {
-        summary: buildAutoresearchCompactionSummary(
-          autoresearchSummaryPathsFor(workDir),
-        ),
-      };
-    }),
-  );
+  try {
+    registrations.push(
+      await ctx.session.hook("compaction", async (input) => {
+        if (options.enabled === false) return;
+        const runtime = await getRuntime(ctx, input.sessionID);
+        if (runtime.loop.phase === "off") return;
+        const workDir = resolveWorkDir(runtime.directory);
+        input.result = {
+          summary: buildAutoresearchCompactionSummary(
+            autoresearchSummaryPathsFor(workDir),
+          ),
+        };
+      }),
+    );
+  } catch (error) {
+    console.error("[autoresearch] failed to register compaction hook:", error);
+  }
 
   // A human message resumes a paused loop.
-  registrations.push(
-    await ctx.session.hook("prompt", async ({ sessionID }) => {
-      if (options.enabled === false) return;
-      const runtime = await getRuntime(ctx, sessionID);
-      if (runtime.loop.phase !== "paused") return;
-      runtime.loop = { ...runtime.loop, phase: "on", logged: false };
-      await saveLoop(ctx, runtime);
-    }),
-  );
+  try {
+    registrations.push(
+      await ctx.session.hook("prompt", async ({ sessionID }) => {
+        if (options.enabled === false) return;
+        const runtime = await getRuntime(ctx, sessionID);
+        if (runtime.loop.phase !== "paused") return;
+        runtime.loop = { ...runtime.loop, phase: "on", logged: false };
+        await saveLoop(ctx, runtime);
+      }),
+    );
+  } catch (error) {
+    console.error("[autoresearch] failed to register prompt hook:", error);
+  }
 
-  await ctx.command.transform((editor) => {
+  try {
+    await ctx.command.transform((editor) => {
     editor.add({
       name: "autoresearch",
       description:
@@ -507,12 +532,19 @@ export async function registerAutoresearch(
         });
       },
     });
-  });
+    });
+  } catch (error) {
+    console.error("[autoresearch] failed to register command:", error);
+  }
 
   return {
     dispose: async () => {
       for (const registration of registrations) {
-        await registration.dispose();
+        try {
+          await registration.dispose();
+        } catch (error) {
+          console.error("[autoresearch] hook dispose failed:", error);
+        }
       }
     },
   };
