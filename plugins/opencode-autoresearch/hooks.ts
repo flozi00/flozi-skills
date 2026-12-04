@@ -9,6 +9,7 @@ import * as fs from "node:fs";
 
 import { hasAutoresearchConfigHeader } from "./jsonl";
 import { hookScriptPath } from "./paths";
+import { resolveBashExecutable, toBashScriptArg } from "./state";
 
 const TIMEOUT_MS = 30_000;
 const STDOUT_MAX_BYTES = 8 * 1024;
@@ -91,10 +92,15 @@ export async function runHook(payload: HookPayload): Promise<HookResult> {
 
   const t0 = Date.now();
   return new Promise<HookResult>((resolve) => {
-    const child = spawn("bash", [script.replace(/\\/g, "/")], {
-      cwd: payload.cwd,
-      timeout: TIMEOUT_MS,
-    });
+    const child = spawn(
+      resolveBashExecutable(),
+      [toBashScriptArg(script, payload.cwd)],
+      {
+        cwd: payload.cwd,
+        timeout: TIMEOUT_MS,
+        windowsHide: true,
+      },
+    );
 
     let stdout = "";
     let stdoutBytes = 0;

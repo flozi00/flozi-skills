@@ -24,24 +24,49 @@ export default Plugin.define({
     const cleanups: Array<() => Promise<void> | void> = [];
 
     if (options.registerAgents !== false) {
-      await registerAgents(ctx, options);
+      try {
+        await registerAgents(ctx, options);
+      } catch (error) {
+        console.error("[multi-agent] failed to register agents:", error);
+      }
     }
 
     if (options.goalEnabled !== false) {
-      const goalHook = await registerGoalHook(ctx, options);
-      cleanups.push(() => goalHook.dispose());
+      try {
+        const goalHook = await registerGoalHook(ctx, options);
+        cleanups.push(() => goalHook.dispose());
+      } catch (error) {
+        console.error("[multi-agent] failed to register goal hook:", error);
+      }
     }
 
-    await registerTools(ctx, options);
-    await registerAutonomyTools(ctx, options);
+    try {
+      await registerTools(ctx, options);
+    } catch (error) {
+      console.error("[multi-agent] failed to register pipeline tools:", error);
+    }
+
+    try {
+      await registerAutonomyTools(ctx, options);
+    } catch (error) {
+      console.error("[multi-agent] failed to register autonomy tools:", error);
+    }
 
     if (options.registerCommands !== false) {
-      await registerCommands(ctx, options);
+      try {
+        await registerCommands(ctx, options);
+      } catch (error) {
+        console.error("[multi-agent] failed to register commands:", error);
+      }
     }
 
     return async () => {
       for (const cleanup of cleanups) {
-        await cleanup();
+        try {
+          await cleanup();
+        } catch (error) {
+          console.error("[multi-agent] cleanup failed:", error);
+        }
       }
     };
   },

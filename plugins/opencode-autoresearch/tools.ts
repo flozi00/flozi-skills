@@ -133,7 +133,7 @@ export async function registerExperimentTools(
       description:
         "Configure the autoresearch session with a single metric or 2+ co-equal Pareto objectives. Writes `.auto/log.jsonl`, excludes `.auto/` from git, and starts the loop.",
       input: INIT_SCHEMA,
-      options: { namespace: "experiment", codemode: true },
+      options: { namespace: "experiment", codemode: { pinned: true } },
       execute: async (input, context) => {
         const result = await experimentInit(
           ctx,
@@ -152,7 +152,7 @@ export async function registerExperimentTools(
       description:
         "Run `.auto/measure.sh` (or a command) plus `.auto/checks.sh`, parse `METRIC`/`TIMING`, log the result, commit on keep, and revert to the last kept code on discard/crash/checks_failed.",
       input: RUN_SCHEMA,
-      options: { namespace: "experiment", codemode: true },
+      options: { namespace: "experiment", codemode: { pinned: true } },
       execute: async (input, context) => {
         const result = await experimentRun(
           ctx,

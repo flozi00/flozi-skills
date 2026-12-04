@@ -199,6 +199,7 @@ export function formatAutoresearchConfig(runtime: Runtime): string {
     "",
     "Fields:",
     "  maxIterations            maximum experiments before auto-stopping",
+    "  maxContinuations         maximum idle continuations (default 200; 0 or null = unlimited)",
     "  experimentTimeGoalSeconds target wall time per experiment (default 300)",
     "  compactEvery             deterministic compaction every N runs",
     "  compactAtPercent         context-window % ceiling (default 70, or false)",

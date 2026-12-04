@@ -48,8 +48,10 @@ import {
   parseMetricLines,
   readExperimentTimeGoalSeconds,
   refreshConfigLimits,
+  resolveBashExecutable,
   resolveWorkDir,
   tempLogPath,
+  toBashScriptArg,
   truncateTail,
   writeConfigPatch,
   type ASI,
@@ -270,7 +272,9 @@ export async function experimentInit(
     phase: "on",
     resumes: 0,
     sinceCompaction: 0,
-    logged: false,
+    // Arm the idle hook so a setup turn that calls `experiment_init` without
+    // running the baseline yet automatically continues into the baseline run.
+    logged: true,
   };
   runtime.iterationStartedAt = Date.now();
   await saveLoop(ctx, runtime);
@@ -481,10 +485,12 @@ export async function experimentRun(
       }
     : undefined;
 
+  const bashExe = resolveBashExecutable();
+
   let processResult: ProcessResult;
   try {
     processResult = await runProcess({
-      command: "bash",
+      command: bashExe,
       args: ["-c", command],
       cwd: workDir,
       timeoutMs: timeout,
@@ -531,8 +537,8 @@ export async function experimentRun(
     const ct0 = Date.now();
     try {
       const checksResult = await runProcess({
-        command: "bash",
-        args: [checksPath.replace(/\\/g, "/")],
+        command: bashExe,
+        args: [toBashScriptArg(checksPath, workDir)],
         cwd: workDir,
         timeoutMs: checksTimeout,
         signal: runCtx.signal,

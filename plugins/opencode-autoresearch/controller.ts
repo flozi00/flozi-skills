@@ -31,7 +31,8 @@ import {
 } from "./hooks";
 import { isAutoresearchRunEntry, parseJsonlEntry } from "./jsonl";
 import {
-  step,
+  LIMITS,
+  stepWithin,
   stopCauseText,
   type Effect,
   type Event,
@@ -49,6 +50,7 @@ import {
 import {
   findBestMetric,
   readCompactEvery,
+  readMaxContinuations,
   resolveWorkDir,
   type ExperimentState,
 } from "./state";
@@ -57,7 +59,7 @@ const BENCHMARK_GUARDRAIL =
   "Be careful not to overfit to the benchmarks and do not cheat on the benchmarks.";
 
 const TOOL_REQUIREMENT =
-  "You MUST call the `experiment_init` tool once, then call `experiment_run` for EVERY attempt. " +
+  "You MUST call `experiment_init` (`tools.experiment.init` in `execute`) once, then call `experiment_run` (`tools.experiment.run` in `execute`) for EVERY attempt. " +
   "Do NOT benchmark by hand in `shell`, and do NOT write `.auto/log.jsonl` yourself; " +
   "only an experiment logged by `experiment_run` continues the loop.";
 
@@ -204,15 +206,26 @@ async function continueIteration(
   await ctx.session.prompt({ sessionID, text });
 }
 
+type CommandPrompt = Parameters<
+  Parameters<Plugin.Context["command"]["transform"]>[0]
+>[0] extends { add(def: { execute: (input: infer I) => Promise<void> }): void }
+  ? I extends { prompt: infer P; delivery: infer D }
+    ? { prompt?: P; delivery?: D }
+    : never
+  : never;
+
 async function kickoff(
   ctx: Plugin.Context,
   sessionID: string,
   effect: Extract<Effect, { type: "kickoff" }>,
+  invocation?: CommandPrompt,
 ): Promise<void> {
   const runtime = await getRuntime(ctx, sessionID);
   const workDir = resolveWorkDir(runtime.directory);
   const steer = await fireBeforeHook(runtime);
   const playbook = effect.playbook && hasPlaybook(workDir);
+  const basePrompt = invocation?.prompt;
+  const delivery = invocation?.delivery;
 
   if (playbook) {
     const text = [
@@ -224,7 +237,12 @@ async function kickoff(
     ]
       .filter(Boolean)
       .join(" ");
-    await ctx.session.prompt({ sessionID, text });
+    await ctx.session.prompt({
+      ...basePrompt,
+      sessionID,
+      text,
+      ...(delivery ? { delivery } : {}),
+    });
     return;
   }
 
@@ -237,10 +255,16 @@ async function kickoff(
   ]
     .filter(Boolean)
     .join(" ");
+  const existingSkills = basePrompt?.skills ?? [];
+  const skills = existingSkills.some((s) => s.id === "autoresearch-create")
+    ? existingSkills
+    : [...existingSkills, { id: "autoresearch-create" }];
   await ctx.session.prompt({
+    ...basePrompt,
     sessionID,
     text,
-    skills: [{ id: "autoresearch-create" }],
+    skills,
+    ...(delivery ? { delivery } : {}),
   });
 }
 
@@ -293,6 +317,7 @@ async function perform(
   ctx: Plugin.Context,
   sessionID: string,
   effect: Effect,
+  invocation?: CommandPrompt,
 ): Promise<void> {
   switch (effect.type) {
     case "abort":
@@ -315,7 +340,7 @@ async function perform(
       await continueIteration(ctx, sessionID, effect);
       return;
     case "kickoff":
-      await kickoff(ctx, sessionID, effect);
+      await kickoff(ctx, sessionID, effect, invocation);
       return;
     case "announce_iteration":
       // The before hook fires in `continueIteration`, where its output can be
@@ -334,14 +359,20 @@ export async function dispatch(
   ctx: Plugin.Context,
   sessionID: string,
   event: Event,
+  invocation?: CommandPrompt,
 ): Promise<readonly Effect[]> {
   const runtime = await getRuntime(ctx, sessionID);
   reloadState(runtime);
-  const [next, effects] = step(runtime.loop, event);
+  const configuredResumes = readMaxContinuations(runtime.directory);
+  const stepper = stepWithin({
+    ...LIMITS,
+    ...(configuredResumes !== undefined ? { resumes: configuredResumes } : {}),
+  });
+  const [next, effects] = stepper(runtime.loop, event);
   runtime.loop = next;
   await saveLoop(ctx, runtime);
   for (const effect of effects) {
-    await perform(ctx, sessionID, effect);
+    await perform(ctx, sessionID, effect, invocation);
   }
   return effects;
 }
@@ -426,7 +457,7 @@ export async function registerAutoresearch(
       name: "autoresearch",
       description:
         "Start, pause, resume, finalize, clear, or inspect an autonomous experiment loop.",
-      execute: async ({ sessionID, prompt }) => {
+      execute: async ({ sessionID, prompt, delivery }) => {
         if (options.enabled === false) {
           await sendSynthetic(
             ctx,
@@ -512,24 +543,34 @@ export async function registerAutoresearch(
         if (command === "create" || command.startsWith("create ")) {
           const goal =
             command === "create" ? "" : text.slice("create".length).trim();
-          await dispatch(ctx, sessionID, {
-            type: "start_requested",
-            resume: false,
-            resumable: true,
-            playbook: false,
-            goal,
-          });
+          await dispatch(
+            ctx,
+            sessionID,
+            {
+              type: "start_requested",
+              resume: false,
+              resumable: true,
+              playbook: false,
+              goal,
+            },
+            { prompt, delivery },
+          );
           return;
         }
 
         const resume = command === "resume";
-        await dispatch(ctx, sessionID, {
-          type: "start_requested",
-          resume,
-          resumable: hasPlaybook(workDir) || hasLog(workDir),
-          playbook: resume ? true : hasPlaybook(workDir),
-          goal: resume ? "" : text,
-        });
+        await dispatch(
+          ctx,
+          sessionID,
+          {
+            type: "start_requested",
+            resume,
+            resumable: hasPlaybook(workDir) || hasLog(workDir),
+            playbook: resume ? true : hasPlaybook(workDir),
+            goal: resume ? "" : text,
+          },
+          { prompt, delivery },
+        );
       },
     });
     });

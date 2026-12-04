@@ -81,6 +81,7 @@ replaces the default LLM summary with a synthesized view of `.auto/log.jsonl`,
 `.auto/config.json` supports:
 
 - `maxIterations` — maximum experiments before auto-stopping.
+- `maxContinuations` — maximum idle continuations (default 200; `0` or `null` = unlimited).
 - `experimentTimeGoalSeconds` — target wall time per experiment (default 300).
 - `compactEvery` — deterministic compaction every N runs.
 - `compactAtPercent` / `compactAtTokens` — context ceilings (read, but

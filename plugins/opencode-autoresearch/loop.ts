@@ -142,8 +142,9 @@ export function stopCause(
   resumes: number,
   failureStreak: number,
 ): StopCause | null {
-  if (resumes >= limits.resumes) return { limit: "resumes", count: limits.resumes };
-  if (failureStreak > limits.failureStreak)
+  if (limits.resumes > 0 && resumes >= limits.resumes)
+    return { limit: "resumes", count: limits.resumes };
+  if (limits.failureStreak > 0 && failureStreak > limits.failureStreak)
     return { limit: "failures", count: failureStreak };
   return null;
 }
@@ -316,7 +317,21 @@ export function stepWithin(
   ): Transition {
     if (event.resume && !event.resumable)
       return [state, [notify("nothing_to_resume")]];
-    if (isOn(state)) return [state, [notify("already_active")]];
+    if (isOn(state)) {
+      if (event.resume || event.goal.trim().length === 0) {
+        return [state, [notify("already_active")]];
+      }
+      return [
+        turnedOn(state),
+        [
+          record("on"),
+          notify(
+            event.playbook ? "started_with_playbook" : "started_with_create_skill",
+          ),
+          { type: "kickoff", playbook: event.playbook, goal: event.goal },
+        ],
+      ];
+    }
     return [
       turnedOn(state),
       [

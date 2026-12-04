@@ -57,11 +57,11 @@ export interface PipelineOptions {
   goalEnabled?: boolean;
   /** Model for the goal evaluator. Defaults to a small/fast model, then the session model. */
   goalModel?: string | ModelRef;
-  /** Maximum evaluated turns before a goal pauses. Default 50. */
+  /** Maximum evaluated turns before a goal pauses. Default 200 (0 = unlimited). */
   goalMaxTurns?: number;
-  /** Maximum wall-clock time before a goal pauses. Default 2 hours. */
+  /** Maximum wall-clock time before a goal pauses. Default 24 hours (0 = unlimited). */
   goalTimeoutMs?: number;
-  /** Consecutive turns without tool use before a goal pauses. Default 3. */
+  /** Consecutive turns without tool use before a goal pauses. Default 3 (0 = disabled). */
   goalNoProgressTurns?: number;
   /** Enable the `/loop` command. Default true. */
   loopEnabled?: boolean;
@@ -101,11 +101,11 @@ export function normalizeOptions(raw: unknown): PipelineOptions {
     goalEnabled: value.goalEnabled !== false,
     goalModel: value.goalModel as PipelineOptions["goalModel"],
     goalMaxTurns:
-      typeof value.goalMaxTurns === "number" ? value.goalMaxTurns : 50,
+      typeof value.goalMaxTurns === "number" ? value.goalMaxTurns : 200,
     goalTimeoutMs:
       typeof value.goalTimeoutMs === "number"
         ? value.goalTimeoutMs
-        : 2 * 60 * 60 * 1000,
+        : 24 * 60 * 60 * 1000,
     goalNoProgressTurns:
       typeof value.goalNoProgressTurns === "number"
         ? value.goalNoProgressTurns

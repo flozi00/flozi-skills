@@ -66,6 +66,7 @@ export interface ExperimentState {
 
 export interface AutoresearchConfig {
   maxIterations?: number;
+  maxContinuations?: number | null;
   compactEvery?: number;
   compactAtPercent?: number | false;
   compactAtTokens?: number | false;
@@ -155,6 +156,26 @@ export function readMaxExperiments(cwd: string): number | null {
   return typeof config.maxIterations === "number" && config.maxIterations > 0
     ? Math.floor(config.maxIterations)
     : null;
+}
+
+/**
+ * Maximum idle continuations before auto-pausing.
+ * Returns `0` for unlimited (when `maxContinuations` is `0` or `null`),
+ * or `undefined` to use the default limit.
+ */
+export function readMaxContinuations(cwd: string): number | undefined {
+  const config = readConfig(cwd);
+  if (config.maxContinuations === null || config.maxContinuations === 0) {
+    return 0;
+  }
+  if (
+    typeof config.maxContinuations === "number" &&
+    Number.isFinite(config.maxContinuations) &&
+    config.maxContinuations > 0
+  ) {
+    return Math.floor(config.maxContinuations);
+  }
+  return undefined;
 }
 
 export function readCompactEvery(cwd: string): number | null {
@@ -567,6 +588,91 @@ export function truncateTail(
 // ---------------------------------------------------------------------------
 // Process helpers
 // ---------------------------------------------------------------------------
+
+let cachedBashExecutable: string | undefined;
+
+/**
+ * Resolve a bash executable suitable for running `.auto/*.sh` scripts.
+ *
+ * On Windows, bare `"bash"` often resolves to `WindowsApps\bash.exe` (WSL),
+ * which runs in Linux without Windows toolchains/GPUs and rejects `C:/...`
+ * script paths. Prefer Git Bash when installed; allow overriding via
+ * `OPENCODE_AUTORESEARCH_BASH` or `GIT_BASH`.
+ */
+export function resolveBashExecutable(): string {
+  const envOverride = process.env.OPENCODE_AUTORESEARCH_BASH?.trim();
+  if (envOverride) return envOverride;
+  if (cachedBashExecutable) return cachedBashExecutable;
+
+  if (process.platform !== "win32") {
+    cachedBashExecutable = "bash";
+    return cachedBashExecutable;
+  }
+
+  const candidates: string[] = [];
+  if (process.env.GIT_BASH?.trim()) {
+    candidates.push(process.env.GIT_BASH.trim());
+  }
+
+  const programFiles = [
+    process.env.ProgramFiles,
+    process.env["ProgramFiles(x86)"],
+    process.env.LOCALAPPDATA
+      ? path.join(process.env.LOCALAPPDATA, "Programs")
+      : undefined,
+  ].filter((dir): dir is string => Boolean(dir));
+
+  for (const base of programFiles) {
+    candidates.push(path.join(base, "Git", "bin", "bash.exe"));
+    candidates.push(path.join(base, "Git", "usr", "bin", "bash.exe"));
+  }
+
+  const pathEntries = (process.env.PATH ?? "")
+    .split(path.delimiter)
+    .filter(Boolean);
+  for (const entry of pathEntries) {
+    const gitExe = path.join(entry, "git.exe");
+    if (fs.existsSync(gitExe)) {
+      const gitRoot = path.resolve(entry, "..");
+      candidates.push(path.join(gitRoot, "bin", "bash.exe"));
+      candidates.push(path.join(gitRoot, "usr", "bin", "bash.exe"));
+    }
+    const bashExe = path.join(entry, "bash.exe");
+    if (
+      fs.existsSync(bashExe) &&
+      !/\\(?:WindowsApps|System32|SysWOW64)\\/i.test(bashExe)
+    ) {
+      candidates.push(bashExe);
+    }
+  }
+
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        cachedBashExecutable = candidate;
+        return cachedBashExecutable;
+      }
+    } catch {
+      // Try the next candidate.
+    }
+  }
+
+  cachedBashExecutable = "bash";
+  return cachedBashExecutable;
+}
+
+/**
+ * Format a script path for bash execution. Prefer a `./`-prefixed path
+ * relative to `cwd` when inside `cwd` so scripts work in both Git Bash and
+ * WSL bash without drive-letter translation issues.
+ */
+export function toBashScriptArg(scriptPath: string, cwd: string): string {
+  const rel = path.relative(cwd, scriptPath);
+  if (rel && !rel.startsWith("..") && !path.isAbsolute(rel)) {
+    return `./${rel.replace(/\\/g, "/")}`;
+  }
+  return scriptPath.replace(/\\/g, "/");
+}
 
 export type Exec = (
   cmd: string,

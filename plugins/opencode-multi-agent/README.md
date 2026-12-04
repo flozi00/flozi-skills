@@ -117,9 +117,9 @@ Pass options with the object form:
 | `worktrees` | `false` | Create a git worktree per writer worker. |
 | `goalEnabled` | `true` | Register `/goal` and the idle evaluator. |
 | `goalModel` | auto | Model for the goal evaluator. Defaults to a small/fast model, then the session model. |
-| `goalMaxTurns` | `50` | Evaluated turns before a goal pauses. |
-| `goalTimeoutMs` | `7200000` | Wall-clock limit before a goal pauses (2 hours). |
-| `goalNoProgressTurns` | `3` | Consecutive turns without tool use before a goal pauses. |
+| `goalMaxTurns` | `200` | Evaluated turns before a goal pauses (`0` = unlimited). |
+| `goalTimeoutMs` | `86400000` | Wall-clock limit before a goal pauses (24 hours; `0` = unlimited). |
+| `goalNoProgressTurns` | `3` | Consecutive turns without tool use before a goal pauses (`0` = disabled). |
 | `loopEnabled` | `true` | Register `/loop`. |
 | `defaultLoopInterval` | `"10 minutes"` | Interval used when `/loop` gets no interval. |
 | `loopExpiresDays` | `30` | Days before a loop automation expires. |

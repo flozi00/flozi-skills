@@ -408,12 +408,21 @@ async function lastTurnUsedTool(
   sessionID: string,
 ): Promise<boolean> {
   const messages = await ctx.session.context({ sessionID });
-  const assistant = messages.filter(
-    (message) => message.type === "assistant",
-  );
-  const last = assistant.at(-1);
-  if (!last) return false;
-  return last.content.some((content) => content.type === "tool");
+  let sawAssistant = false;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message.type === "assistant") {
+      sawAssistant = true;
+      if (message.content.some((content) => content.type === "tool")) {
+        return true;
+      }
+      continue;
+    }
+    if (message.type === "user" || (sawAssistant && message.type === "idle")) {
+      break;
+    }
+  }
+  return false;
 }
 
 async function pauseGoal(
@@ -444,127 +453,146 @@ export async function registerGoalHook(
   ctx: Plugin.Context,
   options: PipelineOptions,
 ): Promise<{ dispose: () => Promise<void> }> {
-  const idle = await ctx.session.hook(
-    "experimental.idle",
-    async ({ sessionID, background }) => {
-      if (options.goalEnabled === false) return;
-      if (background.length > 0) return;
-      if (evaluating.has(sessionID)) return;
+  const registrations: Array<{ dispose: () => Promise<void> }> = [];
 
-      const goal = await getGoal(ctx, sessionID);
-      if (!goal || goal.status !== "active") return;
+  try {
+    registrations.push(
+      await ctx.session.hook(
+        "experimental.idle",
+        async ({ sessionID, background }) => {
+          if (options.goalEnabled === false) return;
+          if (background.length > 0) return;
+          if (evaluating.has(sessionID)) return;
 
-      const maxTurns = options.goalMaxTurns ?? 50;
-      const timeoutMs = options.goalTimeoutMs ?? 2 * 60 * 60 * 1000;
-      if (goal.turns >= maxTurns) {
-        await pauseGoal(
-          ctx,
-          goal,
-          `Reached the ${maxTurns}-turn limit.`,
-        );
-        return;
-      }
-      if (Date.now() - goal.startedAt >= timeoutMs) {
-        await pauseGoal(
-          ctx,
-          goal,
-          `Reached the ${formatDuration(timeoutMs)} time limit.`,
-        );
-        return;
-      }
+          const goal = await getGoal(ctx, sessionID);
+          if (!goal || goal.status !== "active") return;
 
-      evaluating.add(sessionID);
-      try {
-        const result = await evaluateGoal(ctx, options, goal);
-        goal.turns += 1;
-        goal.updatedAt = Date.now();
-        goal.lastVerdict = result.verdict;
-        goal.lastReason = result.reason;
-        goal.model = result.model;
-
-        if (!result.valid) {
-          goal.evaluatorErrors += 1;
-          if (goal.evaluatorErrors >= 3) {
+          const maxTurns = options.goalMaxTurns ?? 200;
+          const timeoutMs = options.goalTimeoutMs ?? 24 * 60 * 60 * 1000;
+          if (maxTurns > 0 && goal.turns >= maxTurns) {
             await pauseGoal(
               ctx,
               goal,
-              "The evaluator returned invalid responses three times.",
+              `Reached the ${maxTurns}-turn limit.`,
             );
             return;
           }
-        } else {
-          goal.evaluatorErrors = 0;
-        }
+          if (timeoutMs > 0 && Date.now() - goal.startedAt >= timeoutMs) {
+            await pauseGoal(
+              ctx,
+              goal,
+              `Reached the ${formatDuration(timeoutMs)} time limit.`,
+            );
+            return;
+          }
 
-        if (result.verdict === "met") {
-          goal.status = "achieved";
-          goal.finishedAt = Date.now();
-          await saveGoal(ctx, goal);
-          await ctx.session.synthetic({
-            sessionID,
-            resume: false,
-            text: `Goal achieved: ${goal.condition}\n\n${result.reason}`,
-          });
-          return;
-        }
+          evaluating.add(sessionID);
+          try {
+            const result = await evaluateGoal(ctx, options, goal);
+            goal.turns += 1;
+            goal.updatedAt = Date.now();
+            goal.lastVerdict = result.verdict;
+            goal.lastReason = result.reason;
+            goal.model = result.model;
 
-        if (result.verdict === "impossible") {
-          goal.status = "failed";
-          goal.finishedAt = Date.now();
-          await saveGoal(ctx, goal);
-          await ctx.session.synthetic({
-            sessionID,
-            resume: false,
-            text: `Goal impossible: ${goal.condition}\n\n${result.reason}`,
-          });
-          return;
-        }
+            if (!result.valid) {
+              goal.evaluatorErrors += 1;
+              if (goal.evaluatorErrors >= 3) {
+                await pauseGoal(
+                  ctx,
+                  goal,
+                  "The evaluator returned invalid responses three times.",
+                );
+                return;
+              }
+            } else {
+              goal.evaluatorErrors = 0;
+            }
 
-        const usedTool = await lastTurnUsedTool(ctx, sessionID);
-        goal.noProgressTurns = usedTool ? 0 : goal.noProgressTurns + 1;
-        const noProgressLimit = options.goalNoProgressTurns ?? 3;
-        if (goal.noProgressTurns >= noProgressLimit) {
-          await pauseGoal(
-            ctx,
-            goal,
-            `No tool use for ${goal.noProgressTurns} turns; the goal may be stuck.`,
-          );
-          return;
-        }
+            if (result.verdict === "met") {
+              goal.status = "achieved";
+              goal.finishedAt = Date.now();
+              await saveGoal(ctx, goal);
+              await ctx.session.synthetic({
+                sessionID,
+                resume: false,
+                text: `Goal achieved: ${goal.condition}\n\n${result.reason}`,
+              });
+              return;
+            }
 
+            if (result.verdict === "impossible") {
+              goal.status = "failed";
+              goal.finishedAt = Date.now();
+              await saveGoal(ctx, goal);
+              await ctx.session.synthetic({
+                sessionID,
+                resume: false,
+                text: `Goal impossible: ${goal.condition}\n\n${result.reason}`,
+              });
+              return;
+            }
+
+            const usedTool = await lastTurnUsedTool(ctx, sessionID);
+            goal.noProgressTurns = usedTool ? 0 : goal.noProgressTurns + 1;
+            const noProgressLimit = options.goalNoProgressTurns ?? 3;
+            if (noProgressLimit > 0 && goal.noProgressTurns >= noProgressLimit) {
+              await pauseGoal(
+                ctx,
+                goal,
+                `No tool use for ${goal.noProgressTurns} turns; the goal may be stuck.`,
+              );
+              return;
+            }
+
+            await saveGoal(ctx, goal);
+            await ctx.session.prompt({
+              sessionID,
+              text: `Goal still active. Continue working toward this condition:\n\n${goal.condition}\n\nEvaluator: ${result.reason || "not met yet"}\n\nUse tools to make verifiable progress. Do not stop until the condition is met or you can prove it is impossible.`,
+            });
+          } catch (error) {
+            await pauseGoal(
+              ctx,
+              goal,
+              `Evaluator failed: ${errorMessage(error)}`,
+            );
+          } finally {
+            evaluating.delete(sessionID);
+          }
+        },
+      ),
+    );
+  } catch (error) {
+    console.error("[multi-agent] failed to register goal idle hook:", error);
+  }
+
+  try {
+    registrations.push(
+      await ctx.session.hook("prompt", async ({ sessionID }) => {
+        if (options.goalEnabled === false) return;
+        const goal = await getGoal(ctx, sessionID);
+        if (!goal || goal.status !== "paused") return;
+        goal.status = "active";
+        goal.pausedReason = undefined;
+        goal.noProgressTurns = 0;
+        goal.startedAt = Date.now();
+        goal.updatedAt = Date.now();
         await saveGoal(ctx, goal);
-        await ctx.session.prompt({
-          sessionID,
-          text: `Goal still active. Continue working toward this condition:\n\n${goal.condition}\n\nEvaluator: ${result.reason || "not met yet"}\n\nUse tools to make verifiable progress. Do not stop until the condition is met or you can prove it is impossible.`,
-        });
-      } catch (error) {
-        await pauseGoal(
-          ctx,
-          goal,
-          `Evaluator failed: ${errorMessage(error)}`,
-        );
-      } finally {
-        evaluating.delete(sessionID);
-      }
-    },
-  );
-
-  const prompt = await ctx.session.hook("prompt", async ({ sessionID }) => {
-    if (options.goalEnabled === false) return;
-    const goal = await getGoal(ctx, sessionID);
-    if (!goal || goal.status !== "paused") return;
-    goal.status = "active";
-    goal.pausedReason = undefined;
-    goal.noProgressTurns = 0;
-    goal.startedAt = Date.now();
-    goal.updatedAt = Date.now();
-    await saveGoal(ctx, goal);
-  });
+      }),
+    );
+  } catch (error) {
+    console.error("[multi-agent] failed to register goal prompt hook:", error);
+  }
 
   return {
     dispose: async () => {
-      await idle.dispose();
-      await prompt.dispose();
+      for (const registration of registrations) {
+        try {
+          await registration.dispose();
+        } catch (error) {
+          console.error("[multi-agent] goal hook dispose failed:", error);
+        }
+      }
     },
   };
 }
