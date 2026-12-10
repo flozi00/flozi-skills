@@ -41,6 +41,9 @@ Layer rules:
   stripping code out of L2 (that reads like a summary, not an explanation).
 - L3 is what AI agents load: lists and exact paths over prose, zero
   marketing language.
+- L2 and L3 link the living map from `project-architecture-map`: feature
+  inventory, module inventory, dependency graph, LOC metrics, and the
+  removal/decoupling decisions a diagram alone cannot carry.
 
 ## Archify Diagrams (the visual backbone)
 
@@ -101,4 +104,5 @@ Discipline:
 
 ## Related Skills
 
+- `project-architecture-map` — the living feature/module map that L2/L3 link to; it carries the dependency graph, LOC metrics, and removal/decoupling decisions.
 - `anti-slop` — when the code the docs describe needs a cleanup pass before it is worth documenting.

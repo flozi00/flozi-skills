@@ -101,6 +101,24 @@ def unquote(value: str) -> str:
     return value
 
 
+def description_value(raw: str, cont: list[str]) -> str:
+    """Return the description text, whether inline or a >- / | block scalar.
+
+    Block scalars are folded onto one line (newlines become spaces), which is
+    what a table cell needs. Quoted values are unquoted.
+    """
+    value = strip_comment(raw)
+    if not value:
+        # Marker on the next non-blank line (unusual but valid YAML).
+        body = " ".join(ln.strip() for ln in cont if ln.strip())
+        return body.lstrip(">|+-").strip()
+    if value[0] in QUOTES:
+        return unquote(value)
+    if value[0] in BLOCK_MARKERS:
+        return " ".join(ln.strip() for ln in cont if ln.strip())
+    return value
+
+
 def check_description(path: str, raw: str, cont: list[str], rep: Report) -> None:
     value = strip_comment(raw)
 
@@ -110,15 +128,7 @@ def check_description(path: str, raw: str, cont: list[str], rep: Report) -> None
         if not first.startswith(BLOCK_MARKERS):
             rep.error(path, "description is empty (expected a quoted string or a >- block scalar)")
             return
-        body = " ".join(ln.strip() for ln in cont if ln.strip())
-        body = body.lstrip(">|+-").strip()
-        length = len(body)
-    elif value[0] in QUOTES:
-        length = len(unquote(value))
-    elif value[0] in BLOCK_MARKERS:
-        body = " ".join(ln.strip() for ln in cont if ln.strip())
-        length = len(body)
-    else:
+    elif value[0] not in QUOTES and value[0] not in BLOCK_MARKERS:
         # Unquoted inline scalar. A ": " inside it is invalid YAML and is the
         # bug that silently hid skills from discovery.
         if ": " in value or value.endswith(":"):
@@ -129,7 +139,8 @@ def check_description(path: str, raw: str, cont: list[str], rep: Report) -> None
                 f"(got: {value!r})",
             )
             return
-        length = len(value)
+
+    length = len(description_value(raw, cont))
 
     if length > DESC_MAX:
         rep.error(path, f"description is {length} chars (max {DESC_MAX})")

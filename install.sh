@@ -92,7 +92,7 @@ for t in "${TARGETS[@]}"; do
       target_dir="$dest/$name"
     fi
     mkdir -p "$(dirname "$target_dir")"
-    if [ "$PRUNE" -eq 1 ]; then rsync -a --delete "$s/" "$target_dir/"; else rsync -a "$s/" "$target_dir/"; fi
+    if [ "$PRUNE" -eq 1 ]; then rsync -a --delete --exclude '__pycache__' "$s/" "$target_dir/"; else rsync -a --exclude '__pycache__' "$s/" "$target_dir/"; fi
   done
   if [ "$PRUNE" -eq 1 ] && [ "$layout" = "flat" ]; then
     # flat targets: remove installed skills that no longer exist in the repo

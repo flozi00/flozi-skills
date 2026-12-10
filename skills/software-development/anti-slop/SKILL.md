@@ -57,18 +57,13 @@ result clean over time. Apply it DURING coding, not as an afterthought.
 
 ## Before Merging Lookalikes (semantic comparison)
 
-Similar syntax does not establish equivalent behavior. Compare before
-consolidating:
-
-- authorization scope, ownership, tenant/region restrictions
-- privacy and audit coverage
-- transaction context, lock boundaries, cache invalidation
-- cancellation, resource cleanup, error mapping
-- null semantics: missing vs. explicit null vs. empty vs. false vs. zero
-
-Keep independent checks where distinct trust boundaries enforce them.
-Avoid a generic helper with flags that makes each caller harder to
-understand — sharing the wrong part leaves everyone configuring exceptions.
+Similar syntax does not establish equivalent behavior. Compare authorization
+scope, ownership, tenant/region restrictions, privacy/audit coverage,
+transaction and lock boundaries, cache invalidation, cancellation and
+resource cleanup, error mapping, and null semantics before consolidating.
+Keep independent checks where distinct trust boundaries enforce them, and
+avoid a generic helper with flags that makes each caller harder to
+understand. Full checklist: `references/semantic-comparison.md`.
 
 ## The Deletion Test (before adding ANY abstraction)
 

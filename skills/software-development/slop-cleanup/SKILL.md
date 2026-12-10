@@ -120,12 +120,16 @@ Every candidate gets exactly one verdict, recorded in the ledger:
   route conventions, scripts, Docker copies, generated inputs, dynamic
   dispatch, reflection, stored entry points. No text match is evidence to
   investigate, not proof of dead code.
-- **Merge** — same behavior, different text. Compare semantics before
-  consolidating: authorization scope, ownership, tenant/region
-  restrictions, privacy and audit coverage, transaction context, lock
-  boundaries, cache invalidation, cancellation, error mapping, null
-  semantics (missing vs. explicit null vs. empty vs. false vs. zero).
-  Keep independent checks where distinct trust boundaries enforce them.
+- **Merge** — same behavior, different text. Keep independent checks where
+  distinct trust boundaries enforce them. Compare semantics before
+  consolidating:
+  - authorization scope, ownership, tenant/region restrictions
+  - privacy and audit coverage
+  - transaction context, lock boundaries, cache invalidation
+  - cancellation, resource cleanup, error mapping
+  - null semantics: missing vs. explicit null vs. empty vs. false vs. zero
+  If anti-slop is installed, see its `references/semantic-comparison.md`
+  for the full checklist.
 - **Fix** — behavior is wrong or fragile. That is a bug, not cleanup:
   route it to `bug-hunting-loop` with a red test first.
 - **Keep** — intentional duplication (integrations likely to diverge),

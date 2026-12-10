@@ -23,6 +23,12 @@ jobs:
       - name: Validate skills
         run: python3 scripts/validate.py
 
+      - name: Check skills table is up to date
+        run: python3 scripts/gen_skills_table.py --check
+
+      - name: Test bundled repo_map script
+        run: python3 -m unittest discover -s skills/documentation/project-architecture-map/scripts -p "test_*.py"
+
   plugin:
     name: Type-check OpenCode plugin (${{ matrix.plugin }})
     runs-on: ubuntu-latest
