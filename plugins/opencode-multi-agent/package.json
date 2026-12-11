@@ -11,7 +11,7 @@
     "README.md"
   ],
   "peerDependencies": {
-    "@opencode/plugin": ">=2.4.0"
+    "@opencode/plugin": ">=2.3.2"
   },
   "devDependencies": {
     "@opencode/plugin": "2.4.4",

@@ -191,11 +191,15 @@ export async function registerAutonomyTools(
       input: EMPTY_SCHEMA,
       options: { namespace: "loop", codemode: true },
       execute: async (_input, context) => {
-        const loops = await listLoops(ctx, context.sessionID);
-        return {
-          content: formatLoops(loops),
-          metadata: { loops },
-        };
+        try {
+          const loops = await listLoops(ctx, context.sessionID);
+          return {
+            content: formatLoops(loops),
+            metadata: { loops },
+          };
+        } catch (error) {
+          return { content: `Could not list loops: ${errorMessage(error)}` };
+        }
       },
     });
 
@@ -229,14 +233,18 @@ export async function registerAutonomyTools(
       input: EMPTY_SCHEMA,
       options: { namespace: "loop", codemode: true },
       execute: async (_input, context) => {
-        const count = await clearLoops(ctx, context.sessionID);
-        return {
-          content:
-            count === 0
-              ? "No loops for this session."
-              : `Cleared ${count} loop${count === 1 ? "" : "s"}.`,
-          metadata: { count },
-        };
+        try {
+          const count = await clearLoops(ctx, context.sessionID);
+          return {
+            content:
+              count === 0
+                ? "No loops for this session."
+                : `Cleared ${count} loop${count === 1 ? "" : "s"}.`,
+            metadata: { count },
+          };
+        } catch (error) {
+          return { content: `Could not clear loops: ${errorMessage(error)}` };
+        }
       },
     });
   });

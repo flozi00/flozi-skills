@@ -173,24 +173,40 @@ export async function registerCommands(
         const action = text.toLowerCase();
 
         if (action === "list" || action === "status") {
-          await ctx.session.synthetic({
-            sessionID,
-            resume: false,
-            text: formatLoops(await listLoops(ctx, sessionID)),
-          });
+          try {
+            await ctx.session.synthetic({
+              sessionID,
+              resume: false,
+              text: formatLoops(await listLoops(ctx, sessionID)),
+            });
+          } catch (error) {
+            await ctx.session.synthetic({
+              sessionID,
+              resume: false,
+              text: `Could not list loops: ${errorMessage(error)}`,
+            });
+          }
           return;
         }
 
         if (CLEAR_ALIASES.has(action)) {
-          const count = await clearLoops(ctx, sessionID);
-          await ctx.session.synthetic({
-            sessionID,
-            resume: false,
-            text:
-              count === 0
-                ? "No loops for this session."
-                : `Cleared ${count} loop${count === 1 ? "" : "s"}.`,
-          });
+          try {
+            const count = await clearLoops(ctx, sessionID);
+            await ctx.session.synthetic({
+              sessionID,
+              resume: false,
+              text:
+                count === 0
+                  ? "No loops for this session."
+                  : `Cleared ${count} loop${count === 1 ? "" : "s"}.`,
+            });
+          } catch (error) {
+            await ctx.session.synthetic({
+              sessionID,
+              resume: false,
+              text: `Could not clear loops: ${errorMessage(error)}`,
+            });
+          }
           return;
         }
 

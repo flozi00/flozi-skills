@@ -11,7 +11,11 @@
 
 import { Plugin } from "@opencode/plugin";
 import { registerAgents } from "./agents";
-import { registerGoalHook } from "./autonomy";
+import {
+  disposeTimerLoops,
+  rearmTimerLoops,
+  registerGoalHook,
+} from "./autonomy";
 import { registerAutonomyTools } from "./autonomy-tools";
 import { registerCommands } from "./commands";
 import { normalizeOptions } from "./models";
@@ -40,6 +44,14 @@ export default Plugin.define({
       }
     }
 
+    if (options.loopEnabled !== false) {
+      try {
+        await rearmTimerLoops(ctx);
+      } catch (error) {
+        console.error("[multi-agent] failed to re-arm timer loops:", error);
+      }
+    }
+
     try {
       await registerTools(ctx, options);
     } catch (error) {
@@ -61,6 +73,7 @@ export default Plugin.define({
     }
 
     return async () => {
+      disposeTimerLoops(ctx.location.directory);
       for (const cleanup of cleanups) {
         try {
           await cleanup();

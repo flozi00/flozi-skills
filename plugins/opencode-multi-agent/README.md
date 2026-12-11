@@ -191,8 +191,11 @@ session, so it survives context compaction and a restart.
 
 ## Loops
 
-`/loop` creates an OpenCode automation that re-prompts the current session on
-an interval. The automation is durable and expires after `loopExpiresDays`.
+`/loop` re-prompts the current session on an interval. On OpenCode 2.4+ it
+creates an OpenCode automation, which is durable and expires after
+`loopExpiresDays`. On OpenCode 2.3.x, whose plugin context does not expose the
+automation service, it falls back to an in-process timer persisted in plugin
+storage and re-armed when the plugin loads.
 
 ```text
 /loop 5m check the deploy and report the status
@@ -341,6 +344,7 @@ is only needed for type checking and is ignored by git.
 - Goal evaluation uses `ctx.experimental.generate.text`; if the configured
   evaluator model rejects the request, the plugin falls back to the session
   model once, then pauses the goal with the error.
-- Loops use OpenCode automations. They need the automation service to be
-  enabled and the server to be running; they do not fire while OpenCode is
-  closed.
+- Loops need the OpenCode server to be running; they do not fire while
+  OpenCode is closed. On 2.4+ they use OpenCode automations. On 2.3.x they use
+  an in-process timer that is re-armed when the plugin loads, so a loop
+  survives a restart but does not catch up missed runs.
