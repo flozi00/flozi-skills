@@ -1,6 +1,6 @@
 ---
 name: project-architecture-map
-description: "Living architecture map: features, modules, deps, cuts."
+description: "Clickable architecture map: system to file, both ways."
 license: MIT
 compatibility: >-
   Any repo with a source tree. The bundled script needs Python 3.9+ and
@@ -12,11 +12,15 @@ metadata:
 
 # Project Architecture Map
 
-One map per project that answers two questions at a glance: **what does this
-feature touch**, and **what can we remove or decouple**? It pairs a generated
-machine block — module inventory, dependency graph, cycles, hotspots,
-candidates — with a hand-maintained feature inventory and a module decision
-table that carries evidence, an owner, and a review date.
+One map per project that answers three questions: **who talks to whom**
+(devices, services, clients, brokers), **what does this feature touch**, and
+**what can we remove or decouple**? It pairs a generated machine block —
+module inventory, dependency graph, cycles, hotspots, candidates — with a
+hand-maintained feature inventory and a module decision table that carries
+evidence, an owner, and a review date. A generated interactive site lets a
+reader click from the whole system down to a file and back up, seeing the
+principle at each runtime stage (client, backend, queue, cache, database,
+concurrency model) instead of the detail.
 
 It does not plan a rewrite, audit security, or hunt bugs; it produces the
 evidence those activities need. It depends on a source tree and, for the
@@ -40,8 +44,10 @@ generated block, on `scripts/repo_map.py` (Python 3.9+, stdlib only).
 - A source tree under version control, with a way to run commands at the repo root.
 - Python 3.9+ for `scripts/repo_map.py` — stdlib only, no install. Use
   `python` where `python3` is not on PATH.
-- The bundled script copied into the project (for example
-  `scripts/repo_map.py`) so CI can run it. Without it, use the native tools in
+- The bundled scripts copied into the project (for example
+  `scripts/repo_map.py`) so CI can run them. The interactive site needs
+  `runtime_catalog.py`, `system_map.py`, `site_gen.py` and `map_site.html`
+  beside it. Without it, use the native tools in
   `references/tooling.md` and keep the same block format by hand.
 - An agreed map path, for example `docs/architecture-map.md`, and one named owner.
 - Optional: the ecosystem tools in `references/tooling.md` for precise verdicts.
@@ -105,6 +111,35 @@ Each step ends with a check. Do not start the next step until it passes.
 
    *Done when:* a deliberate structural change makes CI fail, and reverting
    it makes CI pass again.
+
+8. **Generate the interactive site.** Optional but recommended for anything
+   with more than one deployable or more than a handful of modules.
+
+   ```
+   python3 scripts/site_gen.py . --out docs/map --map docs/architecture-map.md \
+       --overrides docs/map-overrides.json
+   ```
+
+   Open `docs/map/index.html`. Add what a scanner cannot see (devices, radios,
+   shared topics) to the overrides file, then fix every warning.
+   *Done when:* the System view shows every unit that runs on its own, every
+   link is `declared`, `referenced`, or `curated` (or consciously accepted as
+   `inferred`), each Runtime tier states the right principle, `--strict`
+   exits 0, and `--check` exits 0 right after generation.
+
+## The Interactive Site
+
+Zoom levels, each clickable both ways: **System** (units and who talks to
+whom, with protocol and confidence) → **Runtime** (tiers inside one unit with
+a one-line principle each) → **Modules** (directory tree, edges aggregated per
+level) → **Files**. Features link to modules and back. "Used by" walks the
+edges in reverse; breadcrumb, Backspace and "Zoom out" go up. Details,
+detection rules, confidence levels, the overrides schema, and what static
+analysis cannot see are in `references/interactive-site.md`.
+
+Show principles, not details: a tier card is a name, one sentence, at most
+four technology labels. Extend the catalog with a principle sentence instead
+of adding configuration to the view.
 
 ## The Map
 
@@ -284,6 +319,13 @@ next reviewer reads the same rules.
   stale by the next review.
 - **Treating the removal list as a delete list** — the script is a text-level
   heuristic; it cannot see runtime reachability.
+- **Trusting inferred links** — a dashed link comes from libraries in use,
+  not from observed traffic. Verify it, then declare or curate it.
+- **A distributed map without the devices** — radios, serial buses, and
+  cloud resources outside the repo are invisible to the scanner. Curate them
+  or the System view lies by omission.
+- **Detail creep in the runtime view** — config values and schemas turn a
+  principles view into the code it was meant to replace.
 - **Counting test LOC as product LOC** — tests are evidence, not surface
   area. Exclude test roots from the feature inventory, or report their LOC
   separately; the generated module inventory includes them unless excluded.
@@ -299,6 +341,8 @@ next reviewer reads the same rules.
 - [ ] Every row has an owner and a next review date
 - [ ] `Last verified` is within the review cadence
 - [ ] CI fails on a deliberate drift and passes again after reverting it
+- [ ] `site_gen.py --check --strict` exits 0; the System view lists every deployable unit, with curated entries for anything not visible in code
+- [ ] Every Runtime tier shown matches what is actually deployed (imports are evidence, not proof)
 
 ## Related Skills
 

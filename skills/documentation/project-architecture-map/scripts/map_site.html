@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture map: __REPO__</title>
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--fg:#1c1d1f;--mute:#6b6f76;--line:#c9ccd1;--acc:#2f6fed;--bad:#c93a3a;--card:#fff;
+--k-client:#3b82f6;--k-mobile:#6366f1;--k-device:#d97706;--k-service:#0f9d8a;--k-worker:#8b5cf6;--k-database:#b45309;
+--k-cache:#dc2626;--k-queue:#db2777;--k-search:#0891b2;--k-storage:#65a30d;--k-gateway:#475569;--k-external:#64748b;--k-component:#64748b;
+--k-dir:#64748b;--k-file:#94a3b8;--k-tier:#0f9d8a}
+@media (prefers-color-scheme:dark){:root{--bg:#131416;--panel:#1b1c1f;--fg:#e8e9eb;--mute:#9a9ea6;--line:#3a3d43;--acc:#6b9cff;--bad:#ff7b7b;--card:#212226}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg);height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:12px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:15px;margin:0 8px 0 0;white-space:nowrap}
+nav.tabs{display:flex;gap:4px}
+nav.tabs button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:4px 10px;cursor:pointer}
+nav.tabs button[aria-current=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.search{margin-left:auto;position:relative}
+.search input{font:inherit;width:260px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+.results{position:absolute;right:0;top:34px;width:380px;max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;z-index:5;display:none}
+.results a{display:block;padding:6px 10px;cursor:pointer;color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line)}
+.results a:hover,.results a:focus{background:var(--bg)}
+.results small{color:var(--mute);margin-left:6px}
+#crumbs{padding:6px 14px;border-bottom:1px solid var(--line);color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:34px}
+#crumbs a{color:var(--acc);cursor:pointer;text-decoration:none}
+#crumbs a:hover{text-decoration:underline}
+#crumbs .hint{margin-left:auto;font-size:12px}
+main{flex:1;display:flex;min-height:0}
+#stage{flex:1;position:relative;min-width:0}
+svg{width:100%;height:100%;display:block;cursor:grab;background:var(--bg)}
+svg.drag{cursor:grabbing}
+aside{width:360px;border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px}
+aside h2{font-size:15px;margin:0 0 4px}
+aside h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:16px 0 6px}
+aside p{margin:4px 0}
+.mute{color:var(--mute)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 8px;margin:2px 4px 2px 0;font-size:12px;background:var(--card);color:var(--fg);cursor:pointer;text-decoration:none}
+.chip:hover{border-color:var(--acc)}
+.chip.k{border-left:4px solid var(--c,var(--line))}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{padding:3px 0}
+a.lnk{color:var(--acc);cursor:pointer;text-decoration:none}
+a.lnk:hover{text-decoration:underline}
+.principle{border-left:3px solid var(--acc);padding:2px 0 2px 10px;margin:6px 0 10px;color:var(--fg)}
+.node rect{fill:var(--card);stroke:var(--c,var(--line));stroke-width:1.5}
+.node .bar{fill:var(--c,var(--line));stroke:none}
+.node text{fill:var(--fg);font-size:12px;pointer-events:none}
+.node text.sub{fill:var(--mute);font-size:11px}
+.node{cursor:pointer;outline:none}
+.node:hover rect,.node:focus rect,.node.sel rect{stroke-width:3}
+.node.sel rect{stroke:var(--acc)}
+.node.ghost rect{stroke-dasharray:4 3;fill:var(--bg)}
+.node.implicit rect{stroke-dasharray:6 3}
+.node.dim,.edge.dim{opacity:.35}
+.node.hl rect{fill:color-mix(in srgb,var(--acc) 14%,var(--card))}
+.edge path.v{fill:none;stroke:var(--mute);stroke-width:1.4}
+.edge path.h{fill:none;stroke:transparent;stroke-width:12;cursor:pointer}
+.edge.inferred path.v{stroke-dasharray:5 4}
+.edge.back path.v,.edge.cyc path.v{stroke:var(--bad);stroke-dasharray:3 3}
+.edge.sel path.v{stroke:var(--acc);stroke-width:3}
+.edge text{font-size:11px;fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:4px;pointer-events:none}
+.edge:hover path.v{stroke:var(--acc)}
+#legend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;color:var(--mute);max-width:70%}
+#legend span{margin-right:12px;white-space:nowrap}
+#zoomctl{position:absolute;right:10px;top:10px;display:flex;gap:4px}
+.cards{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;overflow:auto;height:100%;align-content:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;cursor:pointer}
+.card.sel,.card:hover{border-color:var(--acc)}
+.card h4{margin:0 0 4px;font-size:14px}
+.empty{padding:40px;color:var(--mute);max-width:560px}
+.warn{background:color-mix(in srgb,var(--bad) 12%,var(--card));border:1px solid var(--bad);padding:6px 8px;border-radius:6px;font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>__REPO__</h1>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="search"><input id="q" type="search" placeholder="Jump to unit, module, file, feature" aria-label="Search"><div class="results" id="results"></div></div>
+</header>
+<div id="crumbs"></div>
+<main>
+  <div id="stage"></div>
+  <aside id="panel" aria-live="polite"></aside>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const NS = "http://www.w3.org/2000/svg";
+const KIND_LABEL = {client:"Browser / app",mobile:"Mobile app",device:"Device",service:"Service",worker:"Worker",database:"Database",cache:"Cache",queue:"Broker / queue",search:"Search",storage:"Object storage",gateway:"Gateway",external:"External",component:"Component"};
+const treeById = new Map(D.tree.map(n => [n.id, n]));
+const kids = new Map();
+for (const n of D.tree) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n); }
+const filesByModule = new Map();
+for (const f of D.files) { if (!filesByModule.has(f.m)) filesByModule.set(f.m, []); filesByModule.get(f.m).push(f); }
+const fileByPath = new Map(D.files.map(f => [f.p, f]));
+const unitById = new Map(D.system.units.map(u => [u.id, u]));
+const chain = id => id === "" ? [] : id.split("/").map((_, i, a) => a.slice(0, i + 1).join("/"));
+const inSub = (id, root) => root === "" || id === root || id.startsWith(root + "/");
+const cycPairs = new Set(), cycMods = new Set();
+for (const path of D.cycles) { const m = path.split("->").map(s => s.trim()); for (let i = 0; i + 1 < m.length; i++) { cycPairs.add(m[i] + ">" + m[i + 1]); cycMods.add(m[i]); } }
+const featuresOf = id => D.features.filter(f => f.modules.some(m => inSub(m, id) || inSub(id, m)));
+
+const S = {view: "system", arg: "", sel: null, hl: null};
+let vp = {x: 0, y: 0, k: 1}, svgEl = null, gEl = null, contentBox = {w: 1, h: 1};
+
+// ---------- tiny DOM helpers ----------
+function el(tag, attrs, ...ch) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (k === "class") e.className = v; else if (k.startsWith("on")) e[k] = v; else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? "" : v); }
+  for (const c of ch.flat()) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+function sv(tag, attrs, ...ch) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (k === "class") e.setAttribute("class", v); else if (k.startsWith("on")) e[k] = v; else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v); }
+  for (const c of ch.flat()) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+const trunc = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+const fmt = n => Number(n).toLocaleString("en-US");
+const lnk = (text, fn) => el("a", {class: "lnk", tabindex: 0, role: "link", onclick: fn, onkeydown: e => { if (e.key === "Enter") fn(); }}, text);
+const chip = (text, fn, kind) => el("a", {class: "chip" + (kind ? " k" : ""), style: kind ? `--c:var(--k-${kind})` : null, tabindex: 0, role: "link", onclick: fn, onkeydown: e => { if (e.key === "Enter") fn(); }}, text);
+
+// ---------- navigation ----------
+function go(view, arg, sel, hl) {
+  S.view = view; S.arg = arg || ""; S.sel = sel || null; S.hl = hl || null;
+  const h = "#" + view + (S.arg ? "/" + S.arg : "") + (sel ? "|" + sel.t + ":" + sel.id : "");
+  if (location.hash !== h) history.pushState(null, "", h);
+  render();
+}
+function fromHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h) { S.view = D.system.units.length > 1 ? "system" : (firstRuntimeUnit() ? "runtime" : "struct"); S.arg = S.view === "runtime" ? firstRuntimeUnit() : ""; S.sel = null; return; }
+  const [main, sel] = h.split("|");
+  const i = main.indexOf("/");
+  S.view = i < 0 ? main : main.slice(0, i);
+  S.arg = i < 0 ? "" : main.slice(i + 1);
+  if (!["system", "runtime", "struct", "features"].includes(S.view)) S.view = "system";
+  S.sel = sel ? {t: sel.slice(0, sel.indexOf(":")), id: sel.slice(sel.indexOf(":") + 1)} : null;
+}
+function firstRuntimeUnit() { const u = D.system.units.find(u => (D.runtime[u.id] || {}).tiers && D.runtime[u.id].tiers.length); return u ? u.id : (D.system.units[0] || {}).id || ""; }
+window.addEventListener("popstate", () => { fromHash(); render(); });
+
+// ---------- layered layout ----------
+// Longest-path ranks (consumer left, provider right), back edges (cycles) ignored for ranking,
+// dummy nodes on edges that span several ranks so long edges route around unrelated nodes.
+function layered(nodes, edges) {
+  const idx = new Map(nodes.map((n, i) => [n.id, i]));
+  const outs = nodes.map(() => []);
+  edges.forEach((e, i) => { const a = idx.get(e.from), b = idx.get(e.to); if (a === undefined || b === undefined || a === b) return; outs[a].push([b, i]); });
+  const hasIn = new Set(); outs.forEach(l => l.forEach(([b]) => hasIn.add(b)));
+  const back = new Set(), state = nodes.map(() => 0);
+  const dfs = u => { state[u] = 1; for (const [v, ei] of outs[u]) { if (state[v] === 1) back.add(ei); else if (state[v] === 0) dfs(v); } state[u] = 2; };
+  nodes.map((_, i) => i).sort((a, b) => (hasIn.has(a) ? 1 : 0) - (hasIn.has(b) ? 1 : 0) || a - b).forEach(u => { if (state[u] === 0) dfs(u); });
+  const preds = nodes.map(() => []);
+  outs.forEach((l, a) => l.forEach(([b, ei]) => { if (!back.has(ei)) preds[b].push(a); }));
+  const rank = nodes.map(() => -1);
+  const rankOf = u => { if (rank[u] >= 0) return rank[u]; rank[u] = 0; let r = 0; for (const p of preds[u]) r = Math.max(r, rankOf(p) + 1); return rank[u] = r; };
+  nodes.forEach((_, i) => rankOf(i));
+  const ext = nodes.slice(), links = [], route = new Map();
+  outs.forEach((l, a) => l.forEach(([b, ei]) => {
+    if (back.has(ei)) return;
+    const span = rank[b] - rank[a];
+    if (span <= 1) { links.push([a, b]); return; }
+    let prev = a; const ids = [];
+    for (let k = 1; k < span; k++) { const id = "~" + ei + "_" + k; ext.push({id, w: 2, h: 14}); rank.push(rank[a] + k); const di = ext.length - 1; ids.push(id); links.push([prev, di]); prev = di; }
+    links.push([prev, b]); route.set(ei, ids);
+  }));
+  const nbr = ext.map(() => []);
+  links.forEach(([a, b]) => { nbr[a].push(b); nbr[b].push(a); });
+  const cols = [];
+  ext.forEach((n, i) => { (cols[rank[i]] = cols[rank[i]] || []).push(i); });
+  const posY = new Map();
+  cols.forEach(c => c && c.forEach((i, k) => posY.set(i, k)));
+  for (let pass = 0; pass < 4; pass++) cols.forEach(c => {
+    if (!c) return;
+    const avg = i => { const ns = nbr[i]; return ns.length ? ns.reduce((s, j) => s + posY.get(j), 0) / ns.length : posY.get(i); };
+    c.sort((a, b) => avg(a) - avg(b) || a - b); c.forEach((i, k) => posY.set(i, k));
+  });
+  const GAPX = 120, GAPY = 18, pos = new Map();
+  const colH = cols.map(c => (c || []).reduce((s, i) => s + ext[i].h + GAPY, -GAPY));
+  const maxH = Math.max(0, ...colH);
+  let x = 0;
+  cols.forEach((c, ci) => {
+    if (!c || !c.length) return;
+    const w = Math.max(...c.map(i => ext[i].w));
+    let y = (maxH - colH[ci]) / 2;
+    for (const i of c) { pos.set(ext[i].id, {x: x + (w - ext[i].w) / 2, y, w: ext[i].w, h: ext[i].h}); y += ext[i].h + GAPY; }
+    x += w + GAPX;
+  });
+  return {pos, back, route, width: Math.max(0, x - GAPX), height: maxH};
+}
+
+function edgePath(a, b, via) {
+  const x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2;
+  if (!via || !via.length) {
+    if (b.x <= a.x + a.w - 1) { // same column or backwards: leave right, enter left
+      const dx = 70;
+      return {d: `M${x1} ${y1} C${x1 + dx} ${y1},${x2 - dx} ${y2},${x2} ${y2}`, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 + (y1 === y2 ? -40 : 0)};
+    }
+    const dx = Math.max(50, (x2 - x1) / 2);
+    return {d: `M${x1} ${y1} C${x1 + dx} ${y1},${x2 - dx} ${y2},${x2} ${y2}`, mx: (x1 + x2) / 2, my: (y1 + y2) / 2};
+  }
+  const pts = [[x1, y1], ...via.map(v => [v.x + v.w / 2, v.y + v.h / 2]), [x2, y2]];
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) { const [px, py] = pts[i - 1], [qx, qy] = pts[i], dx = (qx - px) / 2; d += ` C${px + dx} ${py},${qx - dx} ${qy},${qx} ${qy}`; }
+  const m = pts[Math.floor(pts.length / 2)];
+  return {d, mx: m[0], my: m[1]};
+}
+
+// ---------- scene drawing ----------
+function drawScene(scene, opts) {
+  // scene: {nodes:[{id,w,h,title,sub,kind,cls,onopen,onsel,badge,pos?}], edges:[{from,to,label,cls,width,onsel,id}], pos, back}
+  const g = sv("g", {});
+  const pos = scene.pos, eg = sv("g", {}), ng = sv("g", {});
+  const sel = S.sel;
+  const related = new Set();
+  if (sel && opts.focusSel) {
+    related.add(opts.focusSel);
+    scene.edges.forEach(e => { if (e.from === opts.focusSel || e.to === opts.focusSel) { related.add(e.from); related.add(e.to); } });
+  }
+  scene.edges.forEach((e, i) => {
+    const a = pos.get(e.from), b = pos.get(e.to); if (!a || !b) return;
+    const p = edgePath(a, b, (scene.route && scene.route.get(i) || []).map(id => pos.get(id)));
+    const isSel = sel && sel.t === e.t && sel.id === e.id;
+    const dim = opts.focusSel && !(e.from === opts.focusSel || e.to === opts.focusSel);
+    const cls = ["edge", e.cls || "", scene.back.has(i) ? "back" : "", isSel ? "sel" : "", dim ? "dim" : ""].join(" ");
+    const grp = sv("g", {class: cls}, sv("path", {class: "v", d: p.d, "stroke-width": e.width || null, "marker-end": "url(#arr)"}),
+      sv("path", {class: "h", d: p.d, onclick: ev => { ev.stopPropagation(); e.onsel && e.onsel(); }}),
+      e.label ? sv("text", {x: p.mx, y: p.my - 4, "text-anchor": "middle"}, e.label) : null);
+    eg.append(grp);
+  });
+  scene.nodes.forEach(n => {
+    const p = pos.get(n.id); if (!p) return;
+    const isSel = sel && sel.t === n.t && sel.id === n.sel;
+    const dim = opts.focusSel && !related.has(n.id);
+    const hl = n.hl;
+    const cls = ["node", n.cls || "", isSel ? "sel" : "", dim ? "dim" : "", hl ? "hl" : ""].join(" ");
+    const gg = sv("g", {class: cls, transform: `translate(${p.x},${p.y})`, tabindex: 0, role: "button", "aria-label": n.title + (n.sub ? ", " + n.sub : ""), style: `--c:var(--k-${n.kind || "dir"})`,
+      onclick: ev => { ev.stopPropagation(); n.onsel && n.onsel(); },
+      ondblclick: ev => { ev.stopPropagation(); n.onopen && n.onopen(); },
+      onkeydown: ev => { if (ev.key === "Enter") { ev.preventDefault(); (ev.shiftKey || !n.onsel ? n.onopen : n.onsel)(); } else if (ev.key === " " ) { ev.preventDefault(); n.onopen && n.onopen(); } }},
+      sv("rect", {width: p.w, height: p.h, rx: 8}), sv("rect", {class: "bar", width: 5, height: p.h, rx: 2}),
+      sv("text", {x: 14, y: n.sub ? p.h / 2 - 3 : p.h / 2 + 4}, trunc(n.title, Math.floor((p.w - 24) / 6.6))),
+      n.sub ? sv("text", {class: "sub", x: 14, y: p.h / 2 + 12}, trunc(n.sub, Math.floor((p.w - 24) / 6))) : null,
+      n.badge ? sv("text", {x: p.w - 8, y: 14, "text-anchor": "end", class: "sub"}, n.badge) : null);
+    ng.append(gg);
+  });
+  g.append(eg, ng);
+  return g;
+}
+
+function mount(g, w, h, legend) {
+  const stage = document.getElementById("stage");
+  stage.replaceChildren();
+  svgEl = sv("svg", {role: "img", "aria-label": "Architecture diagram"});
+  const defs = sv("defs", {}, sv("marker", {id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerUnits: "userSpaceOnUse", markerWidth: 9, markerHeight: 9, orient: "auto-start-reverse"}, sv("path", {d: "M0 0L10 5L0 10z", fill: "context-stroke"})));
+  gEl = sv("g", {}); gEl.append(g);
+  svgEl.append(defs, gEl);
+  contentBox = {w: Math.max(w, 1), h: Math.max(h, 1)};
+  stage.append(svgEl, el("div", {id: "zoomctl"}, el("button", {class: "btn", onclick: () => fit(), title: "Fit to screen"}, "Fit"), el("button", {class: "btn", onclick: () => zoomBy(1.25)}, "+"), el("button", {class: "btn", onclick: () => zoomBy(0.8)}, "−")));
+  if (legend) stage.append(el("div", {id: "legend"}, legend));
+  svgEl.addEventListener("wheel", e => { e.preventDefault(); const r = svgEl.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.12 : 0.89, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+  let drag = null;
+  svgEl.addEventListener("pointerdown", e => { if (e.target.closest(".node,.edge")) return; drag = {x: e.clientX, y: e.clientY, ox: vp.x, oy: vp.y}; svgEl.classList.add("drag"); svgEl.setPointerCapture(e.pointerId); });
+  svgEl.addEventListener("pointermove", e => { if (!drag) return; vp.x = drag.ox + e.clientX - drag.x; vp.y = drag.oy + e.clientY - drag.y; applyVp(); });
+  svgEl.addEventListener("pointerup", () => { drag = null; svgEl.classList.remove("drag"); });
+  svgEl.addEventListener("click", e => { if (!e.target.closest(".node,.edge")) { S.sel = null; go(S.view, S.arg, null, S.hl); } });
+  fit();
+}
+function applyVp() { gEl.setAttribute("transform", `translate(${vp.x},${vp.y}) scale(${vp.k})`); }
+function fit() {
+  const r = svgEl.getBoundingClientRect(), pad = 40;
+  const k = Math.min(1.4, (r.width - pad * 2) / contentBox.w, (r.height - pad * 2) / contentBox.h);
+  vp.k = Math.max(0.15, k); vp.x = (r.width - contentBox.w * vp.k) / 2; vp.y = Math.max(pad / 2, (r.height - contentBox.h * vp.k) / 2); applyVp();
+}
+function zoomAt(f, cx, cy) { const nk = Math.min(3, Math.max(0.1, vp.k * f)); vp.x = cx - (cx - vp.x) * (nk / vp.k); vp.y = cy - (cy - vp.y) * (nk / vp.k); vp.k = nk; applyVp(); }
+function zoomBy(f) { const r = svgEl.getBoundingClientRect(); zoomAt(f, r.width / 2, r.height / 2); }
+
+const nodeW = t => Math.max(130, Math.min(260, t.length * 7 + 36));
+
+// ---------- views ----------
+function viewSystem() {
+  const units = D.system.units, links = D.system.links;
+  const nodes = units.map(u => ({id: u.id, w: nodeW(u.label), h: 54, title: u.label, sub: KIND_LABEL[u.kind] || u.kind, kind: u.kind, t: "unit", sel: u.id,
+    cls: u.implicit ? "implicit" : "", onsel: () => go("system", "", {t: "unit", id: u.id}), onopen: () => go("runtime", u.id)}));
+  const edges = links.map(l => ({from: l.from, to: l.to, label: l.protocols.join(" / ") || "depends on", cls: l.confidence, t: "link", id: l.from + ">" + l.to,
+    onsel: () => go("system", "", {t: "link", id: l.from + ">" + l.to})}));
+  const L = layered(nodes, edges);
+  const focus = S.sel && S.sel.t === "unit" ? S.sel.id : null;
+  mount(drawScene({nodes, edges, pos: L.pos, back: L.back, route: L.route}, {focusSel: focus}), L.width, L.height,
+    [el("span", {}, "→ initiator to target"), el("span", {}, "solid = declared / referenced / curated"), el("span", {}, "dashed = inferred from libraries"), el("span", {}, "double-click a unit to open its runtime view")]);
+}
+
+function viewRuntime() {
+  const uid = S.arg || firstRuntimeUnit();
+  const rt = D.runtime[uid] || {tiers: [], edges: [], models: []};
+  if (!rt.tiers.length) {
+    const stage = document.getElementById("stage"); stage.replaceChildren(el("div", {class: "empty"}, el("h2", {}, "No runtime technologies detected for " + uid),
+      el("p", {}, "The scanner recognises imports of known web, queue, cache, database and concurrency libraries. Nothing matched in this unit. Add what the scanner cannot see (devices, radios, custom protocols) in the overrides file."),
+      rt.models.length ? el("p", {}, "Concurrency models found: " + rt.models.map(m => m.label).join(", ")) : null,
+      el("p", {}, lnk("Open the module structure instead ▸", () => go("struct", (unitById.get(uid) || {}).path || "")))));
+    svgEl = null; renderPanel(); return;
+  }
+  const W = 270;
+  const heights = new Map(rt.tiers.map(t => [t.id, 86 + Math.min(3, Math.ceil(t.principle.length / 40)) * 13 + Math.min(4, t.techs.length + t.models.length) * 16]));
+  const rnodes = rt.tiers.map(t => ({id: t.id, w: W, h: heights.get(t.id)}));
+  const rL = layered(rnodes, rt.edges.map(e => ({from: e.from, to: e.to})));
+  const pos = rL.pos, H = rL.height;
+  const totalW = rL.width;
+  const g = sv("g", {});
+  const edgeG = sv("g", {});
+  rt.edges.forEach((e, ei) => {
+    const a = pos.get(e.from), b = pos.get(e.to); if (!a || !b) return;
+    const p = edgePath(a, b, (rL.route.get(ei) || []).map(x => pos.get(x))), id = e.from + ">" + e.to, isSel = S.sel && S.sel.t === "redge" && S.sel.id === id;
+    edgeG.append(sv("g", {class: "edge " + (e.kind === "inferred" ? "inferred" : "") + (isSel ? " sel" : "")},
+      sv("path", {class: "v", d: p.d, "marker-end": "url(#arr)"}), sv("path", {class: "h", d: p.d, onclick: ev => { ev.stopPropagation(); go("runtime", uid, {t: "redge", id}); }}),
+      sv("text", {x: p.mx, y: p.my - 4, "text-anchor": "middle"}, trunc(e.labels.slice(0, 2).join(", "), 34))));
+  });
+  g.append(edgeG);
+  rt.tiers.forEach(t => {
+    const p = pos.get(t.id), isSel = S.sel && S.sel.t === "tier" && S.sel.id === t.id;
+    const kind = {client: "client", backend: "service", queue: "queue", worker: "worker", cache: "cache", database: "database", search: "search", storage: "storage", external: "external"}[t.id];
+    const grp = sv("g", {class: "node" + (isSel ? " sel" : ""), transform: `translate(${p.x},${p.y})`, tabindex: 0, role: "button", style: `--c:var(--k-${kind})`, "aria-label": t.label,
+      onclick: ev => { ev.stopPropagation(); go("runtime", uid, {t: "tier", id: t.id}); },
+      onkeydown: ev => { if (ev.key === "Enter") go("runtime", uid, {t: "tier", id: t.id}); },
+      ondblclick: ev => { ev.stopPropagation(); go("struct", commonPrefix(t.modules)); }},
+      sv("rect", {width: p.w, height: p.h, rx: 8}), sv("rect", {class: "bar", width: 5, height: p.h, rx: 2}),
+      sv("text", {x: 14, y: 20, style: "font-weight:600;font-size:13px"}, t.label));
+    const pl = wrapText(t.principle, 40).slice(0, 3);
+    pl.forEach((ln, i) => grp.append(sv("text", {class: "sub", x: 14, y: 38 + i * 13}, ln)));
+    let y = 38 + pl.length * 13 + 12;
+    [...t.techs.slice(0, 3).map(x => x.label), ...t.models.slice(0, 2).map(m => "⟳ " + m.label)].slice(0, 4).forEach(lb => { grp.append(sv("text", {x: 14, y}, "• " + trunc(lb, 34))); y += 15; });
+    g.append(grp);
+  });
+  mount(g, totalW, H, [el("span", {}, "→ requests / data flow"), el("span", {}, "⟳ concurrency model"), el("span", {}, "click a tier for the principle, double-click to see its modules"), rt.edges.some(e => e.kind === "inferred") ? el("span", {}, "dashed = assumed") : null]);
+}
+function wrapText(s, n) { const out = []; let cur = ""; for (const w of s.split(" ")) { if ((cur + " " + w).trim().length > n) { out.push(cur); cur = w; } else cur = (cur + " " + w).trim(); } if (cur) out.push(cur); return out; }
+function commonPrefix(mods) { if (!mods.length) return ""; const parts = mods.map(m => m.split("/")); let p = parts[0]; for (const q of parts) { let i = 0; while (i < p.length && i < q.length && p[i] === q[i]) i++; p = p.slice(0, i); } return p.join("/"); }
+
+function ghostFor(outside, focus) { const fc = new Set([...chain(focus), ""]); for (const a of chain(outside)) if (!fc.has(a)) return a; return null; }
+function childOf(id, focus) { const c = chain(id); if (focus === "") return c[0]; const i = c.indexOf(focus); return i >= 0 && c[i + 1] ? c[i + 1] : null; }
+
+function structScene(focus) {
+  const nodes = [], edgeMap = new Map(), ghosts = new Map();
+  const add = (from, to, count, cyc) => { if (from === to) return; const k = from + ">" + to; const e = edgeMap.get(k) || {from, to, count: 0, cyc: false}; e.count += count; e.cyc = e.cyc || cyc; edgeMap.set(k, e); };
+  const hlSet = S.hl ? new Set(S.hl) : null;
+  const mine = (kids.get(focus) || []).slice().sort((a, b) => a.id.localeCompare(b.id));
+  for (const n of mine) nodes.push({id: n.id, t: "node", sel: n.id, w: nodeW(n.id.split("/").pop()), h: 54, title: n.id.split("/").pop(), kind: "dir",
+    sub: `${fmt(n.files)} files · ${fmt(n.loc)} LOC`, badge: [cycMods.size && [...cycMods].some(m => inSub(m, n.id)) ? "⟲" : "", n.entry_points.length ? "⏵" : ""].join(" ").trim(),
+    hl: hlSet && [...hlSet].some(m => inSub(m, n.id) || inSub(n.id, m)),
+    onsel: () => go("struct", focus, {t: "node", id: n.id}, S.hl), onopen: () => go("struct", n.id, null, S.hl)});
+  const own = (filesByModule.get(focus) || []).slice().sort((a, b) => a.p.localeCompare(b.p));
+  for (const f of own) nodes.push({id: "file:" + f.p, t: "file", sel: f.p, w: nodeW(f.p.split("/").pop()), h: 46, title: f.p.split("/").pop(), kind: "file",
+    sub: `${fmt(f.l)} LOC · ${f.lang}`, badge: f.e ? "⏵" : "", onsel: () => go("struct", focus, {t: "file", id: f.p}, S.hl), onopen: () => go("struct", focus, {t: "file", id: f.p}, S.hl)});
+  for (const e of D.edges) {
+    const a = e.from, b = e.to, ca = a === focus ? null : (inSub(a, focus) ? childOf(a, focus) : null), cb = b === focus ? null : (inSub(b, focus) ? childOf(b, focus) : null);
+    const cyc = cycPairs.has(a + ">" + b);
+    if (ca && cb) add(ca, cb, e.count, cyc);
+    else if (ca && !inSub(b, focus)) { const g = ghostFor(b, focus); if (g) { ghosts.set(g, 1); add(ca, "ghost:" + g, e.count, cyc); } }
+    else if (cb && !inSub(a, focus)) { const g = ghostFor(a, focus); if (g) { ghosts.set(g, 1); add("ghost:" + g, cb, e.count, cyc); } }
+  }
+  for (const f of own) for (const [t, c] of f.i) {
+    if (inSub(t, focus) && t !== focus) { const cb = childOf(t, focus); if (cb) add("file:" + f.p, cb, c, false); }
+    else if (!inSub(t, focus)) { const g = ghostFor(t, focus); if (g) { ghosts.set(g, 1); add("file:" + f.p, "ghost:" + g, c, false); } }
+  }
+  for (const g of [...ghosts.keys()].sort()) nodes.push({id: "ghost:" + g, t: "ghost", sel: g, w: nodeW(g), h: 40, title: "↗ " + g, kind: "dir", cls: "ghost",
+    onsel: () => go("struct", treeById.get(g) ? treeById.get(g).parent : "", {t: "node", id: g}), onopen: () => go("struct", treeById.get(g) ? treeById.get(g).parent : "", {t: "node", id: g})});
+  return {nodes, edges: [...edgeMap.values()].map(e => ({from: e.from, to: e.to, width: 1 + Math.min(4, Math.log2(e.count)), cls: e.cyc ? "cyc" : "", t: "none", id: "", label: e.count > 1 ? String(e.count) : ""}))};
+}
+function viewStruct() {
+  const focus = S.arg;
+  const sc = structScene(focus);
+  if (!sc.nodes.length) { document.getElementById("stage").replaceChildren(el("div", {class: "empty"}, "Nothing to show for “" + focus + "”.")); svgEl = null; renderPanel(); return; }
+  const L = layered(sc.nodes, sc.edges);
+  const sel = S.sel && (S.sel.t === "node" ? S.sel.id : S.sel.t === "file" ? "file:" + S.sel.id : null);
+  mount(drawScene({nodes: sc.nodes, edges: sc.edges, pos: L.pos, back: L.back, route: L.route}, {focusSel: sel}), L.width, L.height,
+    [el("span", {}, "→ consumer imports provider"), el("span", {}, "red dashed = cycle"), el("span", {}, "↗ dashed box = outside this view"), el("span", {}, "double-click or Enter opens a node; breadcrumb zooms out")]);
+}
+
+function viewFeatures() {
+  const stage = document.getElementById("stage"); svgEl = null;
+  if (!D.features.length) { stage.replaceChildren(el("div", {class: "empty"}, el("h2", {}, "No feature inventory loaded"), el("p", {}, "Pass --map docs/architecture-map.md to site_gen.py so its Feature inventory table links to modules."))); return; }
+  stage.replaceChildren(el("div", {class: "cards"}, D.features.map(f => el("div", {class: "card" + (S.sel && S.sel.id === f.id ? " sel" : ""), tabindex: 0, onclick: () => go("features", "", {t: "feature", id: f.id}), onkeydown: e => { if (e.key === "Enter") go("features", "", {t: "feature", id: f.id}); }},
+    el("h4", {}, f.name), el("div", {class: "mute"}, [f.status, f.loc && f.loc + " LOC"].filter(Boolean).join(" · ")), el("p", {class: "mute"}, trunc(f.entry_points, 90)),
+    f.modules.map(m => chip(m, ev => { ev.stopPropagation(); go("struct", treeById.get(m).parent, {t: "node", id: m}, f.modules); }))))));
+}
+
+// ---------- side panel ----------
+function section(title, body) { return body ? [el("h3", {}, title), body] : null; }
+function listOf(items) { return items.length ? el("ul", {class: "list"}, items.map(i => el("li", {}, i))) : null; }
+function sourceLink(p) { return D.source_url ? el("a", {class: "lnk", href: D.source_url.replace("{path}", p), target: "_blank", rel: "noopener"}, p) : el("code", {}, p); }
+function techEvidenceFor(modOrFile, isFile) {
+  const out = [];
+  for (const [uid, rt] of Object.entries(D.runtime)) for (const t of rt.tiers) for (const tc of t.techs.concat(t.models)) {
+    if (isFile ? tc.evidence.includes(modOrFile) : tc.modules.some(m => inSub(m, modOrFile))) out.push({uid, tier: t, tc});
+  }
+  return out;
+}
+function renderPanel() {
+  const p = document.getElementById("panel"); p.replaceChildren();
+  const sel = S.sel;
+  if (D.warnings.length && !sel) p.append(el("div", {class: "warn"}, el("b", {}, "Reference warnings"), listOf(D.warnings.slice(0, 8).map(w => w))));
+  if (!sel) { p.append(...intro()); return; }
+  const f = {unit: panelUnit, link: panelLink, tier: panelTier, redge: panelRedge, node: panelNode, file: panelFile, feature: panelFeature}[sel.t];
+  if (f) p.append(...[].concat(f(sel.id)).flat(Infinity).filter(Boolean));
+}
+function intro() {
+  const T = D.totals;
+  const hints = {system: "Zoom level 0: deployable units and who talks to whom. Click a unit or a link for details; double-click a unit to see how it works inside.",
+    runtime: "Zoom level 1: the tiers inside one unit and the principle behind each. No configuration detail; click a tier to see which libraries and modules make it up.",
+    struct: "Zoom levels 2 and 3: directories, then files. Double-click to zoom in, use the breadcrumb or “Zoom out” to go back up.",
+    features: "What a user or operator can do, linked to the modules that implement it."}[S.view];
+  return [el("h2", {}, D.repo), el("p", {class: "mute"}, `${fmt(T.files)} files · ${fmt(T.loc)} LOC · ${D.system.units.length} units`), el("p", {}, hints),
+    el("p", {class: "mute"}, "Generated from imports, manifests and compose files. Dashed edges are inferred; curate what a scanner cannot see.")];
+}
+function panelUnit(id) {
+  const u = unitById.get(id); if (!u) return null;
+  const out = D.system.links.filter(l => l.from === id), inn = D.system.links.filter(l => l.to === id);
+  const rt = D.runtime[id] || {tiers: []};
+  return [el("h2", {}, u.label), el("p", {class: "mute"}, [KIND_LABEL[u.kind] || u.kind, u.implicit ? "detected from imports" : null, u.image || null].filter(Boolean).join(" · ")),
+    u.note ? el("p", {}, u.note) : null, u.ports && u.ports.length ? el("p", {class: "mute"}, "Ports: " + u.ports.join(", ")) : null,
+    u.files ? el("p", {class: "mute"}, `${fmt(u.files)} files · ${fmt(u.loc)} LOC${u.path ? " · " + u.path : ""}`) : null,
+    el("div", {}, rt.tiers.length ? el("button", {class: "btn", onclick: () => go("runtime", id)}, "How it works inside ▸") : null, " ", u.path !== undefined && (u.files || u.path) ? el("button", {class: "btn", onclick: () => go("struct", treeById.has(u.path) ? u.path : "")}, "Modules ▸") : null),
+    section("Talks to", listOf(out.map(l => el("span", {}, "→ ", lnk(unitById.get(l.to).label, () => go("system", "", {t: "unit", id: l.to})), " ", el("span", {class: "mute"}, `${l.protocols.join(" / ") || "depends on"} (${l.confidence}) `), lnk("why", () => go("system", "", {t: "link", id: l.from + ">" + l.to})))))),
+    section("Called by", listOf(inn.map(l => el("span", {}, "← ", lnk(unitById.get(l.from).label, () => go("system", "", {t: "unit", id: l.from})), " ", el("span", {class: "mute"}, `${l.protocols.join(" / ")} (${l.confidence})`))))),
+    section("Technology", u.techs && u.techs.length ? el("div", {}, u.techs.map(t => el("span", {class: "chip"}, t))) : null)];
+}
+function panelLink(id) {
+  const l = D.system.links.find(x => x.from + ">" + x.to === id); if (!l) return null;
+  const a = unitById.get(l.from), b = unitById.get(l.to);
+  return [el("h2", {}, a.label + " → " + b.label), el("p", {}, l.protocols.join(" / ") || "Startup dependency (protocol not stated)"),
+    el("p", {class: "mute"}, {declared: "Declared in configuration.", referenced: "Found as a URL or host:port in source or config.", inferred: "Inferred from the libraries in use, so verify it.", curated: "Added by hand."}[l.confidence]),
+    section("Evidence", listOf(l.evidence.map(e => el("span", {}, e.why, e.file ? [" · ", D.source_url ? sourceLink(e.file) : el("code", {}, e.file + (e.line ? ":" + e.line : ""))] : null)))),
+    el("p", {}, lnk("Select " + a.label, () => go("system", "", {t: "unit", id: a.id})), " · ", lnk("Select " + b.label, () => go("system", "", {t: "unit", id: b.id})))];
+}
+function panelTier(id) {
+  const rt = D.runtime[S.arg] || {tiers: []}, t = rt.tiers.find(x => x.id === id); if (!t) return null;
+  return [el("h2", {}, t.label), el("div", {class: "principle"}, t.principle),
+    t.models.length ? [el("h3", {}, "Concurrency model"), t.models.map(m => el("div", {}, el("b", {}, "⟳ " + m.label), el("p", {class: "mute"}, m.principle)))] : null,
+    t.techs.length ? [el("h3", {}, "Principle per technology"), t.techs.map(x => el("div", {}, el("b", {}, x.label), el("p", {class: "mute"}, x.principle),
+      x.modules.length ? el("div", {}, x.modules.map(m => chip(m, () => go("struct", treeById.has(m) ? treeById.get(m).parent : "", {t: "node", id: m})))) : null))] : null,
+    t.modules.length ? [el("h3", {}, "Modules in this tier"), el("div", {}, t.modules.map(m => chip(m, () => go("struct", treeById.has(m) ? treeById.get(m).parent : "", {t: "node", id: m}))))] : null,
+    el("p", {class: "mute"}, "Detected from imports; this is what the code uses, not what is deployed.")];
+}
+function panelRedge(id) {
+  const rt = D.runtime[S.arg] || {edges: []}, e = rt.edges.find(x => x.from + ">" + x.to === id); if (!e) return null;
+  return [el("h2", {}, e.from + " → " + e.to), el("p", {}, e.labels.join(", ")), el("p", {class: "mute"}, e.kind === "inferred" ? "Assumed from the presence of both tiers." : "Seen in module imports."),
+    e.modules.length ? [el("h3", {}, "Modules involved"), el("div", {}, e.modules.map(m => chip(m, () => go("struct", treeById.has(m) ? treeById.get(m).parent : "", {t: "node", id: m}))))] : null];
+}
+function panelNode(id) {
+  const n = treeById.get(id); if (!n) return null;
+  const importers = new Map(), deps = new Map();
+  for (const e of D.edges) {
+    if (inSub(e.to, id) && !inSub(e.from, id)) importers.set(ghostFor(e.from, id) || e.from, (importers.get(ghostFor(e.from, id) || e.from) || 0) + e.count);
+    if (inSub(e.from, id) && !inSub(e.to, id)) deps.set(ghostFor(e.to, id) || e.to, (deps.get(ghostFor(e.to, id) || e.to) || 0) + e.count);
+  }
+  const jump = m => () => go("struct", treeById.has(m) ? treeById.get(m).parent : "", {t: "node", id: m});
+  const feats = featuresOf(id), tech = techEvidenceFor(id, false), hasKids = (kids.get(id) || []).length || (filesByModule.get(id) || []).length;
+  return [el("h2", {}, id), el("p", {class: "mute"}, `${fmt(n.files)} files · ${fmt(n.loc)} LOC${n.module ? "" : " · directory"}`),
+    el("div", {}, hasKids ? el("button", {class: "btn", onclick: () => go("struct", id, null, S.hl)}, "Zoom in ▸") : null, " ", el("button", {class: "btn", onclick: () => go("struct", n.parent)}, "◂ Zoom out")),
+    n.entry_points.length ? section("Entry points", listOf(n.entry_points.map(e => sourceLink(e)))) : null,
+    cycMods.size && [...cycMods].some(m => inSub(m, id)) ? el("div", {class: "warn"}, "Part of a dependency cycle: ", D.cycles.filter(c => c.split("->").some(s => inSub(s.trim(), id))).join("; ")) : null,
+    section("Used by (reverse)", listOf([...importers].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([m, c]) => el("span", {}, "← ", lnk(m, jump(m)), el("span", {class: "mute"}, " ×" + c))))),
+    section("Depends on", listOf([...deps].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([m, c]) => el("span", {}, "→ ", lnk(m, jump(m)), el("span", {class: "mute"}, " ×" + c))))),
+    section("Runtime role", tech.length ? el("div", {}, tech.map(x => el("a", {class: "chip", tabindex: 0, onclick: () => go("runtime", x.uid, {t: "tier", id: x.tier.id})}, x.tier.label + " · " + x.tc.label))) : null),
+    section("Features", feats.length ? el("div", {}, feats.map(f => chip(f.name, () => go("features", "", {t: "feature", id: f.id})))) : null)];
+}
+function panelFile(path) {
+  const f = fileByPath.get(path); if (!f) return null;
+  const tech = techEvidenceFor(path, true);
+  return [el("h2", {}, path.split("/").pop()), el("p", {}, sourceLink(path)), el("p", {class: "mute"}, `${fmt(f.l)} LOC · ${f.lang}${f.e ? " · entry point" : ""}`),
+    el("p", {}, "Module: ", lnk(f.m, () => go("struct", treeById.get(f.m) ? treeById.get(f.m).parent : "", {t: "node", id: f.m}))),
+    section("Imports (modules)", listOf(f.i.map(([m, c]) => el("span", {}, "→ ", lnk(m, () => go("struct", treeById.has(m) ? treeById.get(m).parent : "", {t: "node", id: m})), el("span", {class: "mute"}, " ×" + c))))),
+    section("Runtime role", tech.length ? el("div", {}, tech.map(x => el("a", {class: "chip", tabindex: 0, onclick: () => go("runtime", x.uid, {t: "tier", id: x.tier.id})}, x.tier.label + " · " + x.tc.label))) : null),
+    el("p", {class: "mute"}, "File-level edges show which modules this file imports. Used-by is tracked per module; select the module to see importers.")];
+}
+function panelFeature(id) {
+  const f = D.features.find(x => x.id === id); if (!f) return null;
+  return [el("h2", {}, f.name), el("p", {class: "mute"}, [f.status, f.loc && f.loc + " LOC"].filter(Boolean).join(" · ")),
+    f.entry_points ? section("Entry points", el("p", {}, f.entry_points)) : null,
+    section("Depends on", f.depends_on ? el("p", {}, f.depends_on) : null), section("Used by", f.used_by ? el("p", {}, f.used_by) : null),
+    section("Modules", el("div", {}, f.modules.map(m => chip(m, () => go("struct", treeById.get(m).parent, {t: "node", id: m}, f.modules))))),
+    el("p", {}, el("button", {class: "btn", onclick: () => go("struct", commonPrefix(f.modules), null, f.modules)}, "Show on module map ▸"))];
+}
+
+// ---------- chrome ----------
+function renderTabs() {
+  const tabs = [["system", "System"], ["runtime", "Runtime"], ["struct", "Modules & files"], ["features", "Features"]];
+  const nav = document.getElementById("tabs"); nav.replaceChildren(...tabs.map(([v, l]) => el("button", {"aria-current": S.view === v ? "true" : "false", onclick: () => go(v, v === "runtime" ? (S.view === "runtime" ? S.arg : firstRuntimeUnit()) : "")}, l)));
+}
+function renderCrumbs() {
+  const c = document.getElementById("crumbs"); c.replaceChildren();
+  const sep = () => el("span", {}, "›");
+  if (S.view === "system") c.append(el("span", {}, "System: all units and links"));
+  else if (S.view === "runtime") {
+    c.append(lnk("System", () => go("system")), sep());
+    const sel = el("select", {onchange: e => go("runtime", e.target.value), "aria-label": "Unit"}, D.system.units.map(u => el("option", {value: u.id, selected: u.id === S.arg}, u.label)));
+    c.append(sel);
+  } else if (S.view === "struct") {
+    c.append(lnk("System", () => go("system")), sep(), lnk(D.repo, () => go("struct", "")));
+    chain(S.arg).forEach(a => { c.append(sep(), lnk(a.split("/").pop(), () => go("struct", a))); });
+  } else c.append(el("span", {}, "Features"));
+  c.append(el("span", {class: "hint"}, S.view === "struct" ? "level 2–3 · modules and files" : S.view === "runtime" ? "level 1 · runtime principles" : S.view === "system" ? "level 0 · system" : ""));
+}
+function render() {
+  renderTabs(); renderCrumbs();
+  if (S.view === "system") viewSystem(); else if (S.view === "runtime") viewRuntime(); else if (S.view === "struct") viewStruct(); else viewFeatures();
+  if (S.view !== "runtime" || (D.runtime[S.arg || firstRuntimeUnit()] || {tiers: []}).tiers.length) renderPanel();
+}
+
+// ---------- search ----------
+const q = document.getElementById("q"), results = document.getElementById("results");
+function entries() {
+  const out = [];
+  D.system.units.forEach(u => out.push({k: "unit", text: u.label, sub: KIND_LABEL[u.kind], go: () => go("system", "", {t: "unit", id: u.id})}));
+  D.features.forEach(f => out.push({k: "feature", text: f.name, sub: "feature", go: () => go("features", "", {t: "feature", id: f.id})}));
+  D.tree.forEach(n => out.push({k: "module", text: n.id, sub: "module", go: () => go("struct", n.parent, {t: "node", id: n.id})}));
+  D.files.forEach(f => out.push({k: "file", text: f.p, sub: "file", go: () => go("struct", f.m, {t: "file", id: f.p})}));
+  return out;
+}
+let ENT = null;
+q.addEventListener("input", () => {
+  ENT = ENT || entries(); const s = q.value.trim().toLowerCase();
+  if (!s) { results.style.display = "none"; return; }
+  const hits = ENT.filter(e => e.text.toLowerCase().includes(s)).sort((a, b) => a.text.length - b.text.length).slice(0, 14);
+  results.replaceChildren(...hits.map(h => el("a", {tabindex: 0, onclick: () => { results.style.display = "none"; q.value = ""; h.go(); }, onkeydown: e => { if (e.key === "Enter") { results.style.display = "none"; q.value = ""; h.go(); } }}, h.text, el("small", {}, h.sub))));
+  results.style.display = hits.length ? "block" : "none";
+});
+q.addEventListener("keydown", e => { if (e.key === "Enter") { const a = results.querySelector("a"); if (a) a.click(); } if (e.key === "Escape") { results.style.display = "none"; q.blur(); } });
+document.addEventListener("click", e => { if (!e.target.closest(".search")) results.style.display = "none"; });
+document.addEventListener("keydown", e => { if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); } if (e.key === "Backspace" && S.view === "struct" && !/INPUT|SELECT/.test(document.activeElement.tagName) && S.arg) { go("struct", treeById.has(S.arg) ? treeById.get(S.arg).parent : ""); } });
+window.addEventListener("resize", () => { if (svgEl) fit(); });
+
+fromHash(); render();
+</script>
+</body>
+</html>

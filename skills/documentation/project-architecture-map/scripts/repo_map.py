@@ -68,7 +68,7 @@ import posixpath
 import re
 import sys
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 VERSION = "0.1.0"
 START_MARKER = "<!-- repo-map:start -->"
@@ -258,6 +258,9 @@ class ScanResult:
     duplicates: object
     totals: dict
     languages: list
+    # (file path, target module, count) for site generation; not rendered.
+    file_edges: list = field(default_factory=list)
+    entry_points: object = None
 
 
 def fmt(n):
@@ -407,8 +410,21 @@ def _first_name(names):
     return first.split(" as ")[0].strip()
 
 
+PY_PROJECT_MARKERS = frozenset({"pyproject.toml", "setup.py", "setup.cfg", "manage.py"})
+
+
+def _py_project_roots(files):
+    """Directories that hold a Python project (imports resolve relative to them)."""
+    return sorted(
+        {posixpath.dirname(f.path) for f in files
+         if posixpath.basename(f.path) in PY_PROJECT_MARKERS} - {""},
+        key=len, reverse=True)
+
+
 def build_py_index(files):
     idx = {}
+    roots = _py_project_roots(files)
+    pending = []
     for f in files:
         if not f.path.endswith(".py"):
             continue
@@ -420,6 +436,17 @@ def build_py_index(files):
         idx.setdefault(".".join(parts), f.module)
         if parts[0] in SOURCE_ROOTS and len(parts) > 1:
             idx.setdefault(".".join(parts[1:]), f.module)
+        # Sub-projects (monorepo): `from app.x import y` inside api/ means api/app/x.
+        root = next((r for r in roots if f.path.startswith(r + "/")), None)
+        if root:
+            rel = parts[len(root.split("/")):]
+            if rel:
+                pending.append((rel, f.module))
+                if rel[0] in SOURCE_ROOTS and len(rel) > 1:
+                    pending.append((rel[1:], f.module))
+    # Repo-root dotted names win; project-relative names only fill gaps.
+    for rel, module in pending:
+        idx.setdefault(".".join(rel), module)
     return idx
 
 
@@ -1569,10 +1596,12 @@ def scan(root, excludes=None, depth=DEFAULT_MODULE_DEPTH,
     )
 
     edge_counts = defaultdict(int)
+    file_edge_counts = defaultdict(int)
     for f in files:
         for target in imports_for(f, ctx):
             if target and target != f.module:
                 edge_counts[(f.module, target)] += 1
+                file_edge_counts[(f.path, target)] += 1
     edges = [
         {"from": a, "to": b, "count": c}
         for (a, b), c in sorted(edge_counts.items())
@@ -1614,6 +1643,10 @@ def scan(root, excludes=None, depth=DEFAULT_MODULE_DEPTH,
         duplicates=duplicates,
         totals=totals,
         languages=build_languages(files),
+        file_edges=[
+            (p, t, c) for (p, t), c in sorted(file_edge_counts.items())
+        ],
+        entry_points=entry_points,
     )
 
 def _language_line(languages):

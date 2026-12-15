@@ -1,0 +1,20 @@
+{
+  "units": [
+    {
+      "id": "field-sensor",
+      "label": "Field sensor",
+      "kind": "device",
+      "note": "Not visible in code: battery powered, radio only."
+    }
+  ],
+  "links": [
+    {
+      "from": "field-sensor",
+      "to": "gateway",
+      "protocol": "LoRa",
+      "note": "Uplink every 15 minutes."
+    }
+  ],
+  "hide_units": [],
+  "techs": []
+}

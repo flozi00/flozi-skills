@@ -41,8 +41,8 @@ Das `skills/`-Layout ist bewusst gewählt: Es ist der Standard-Discovery-Pfad de
 | compliance-audit | compliance | DSGVO, ISO 27001, C5, BSI: controls, evidence, gaps. | `skills/compliance/compliance-audit/SKILL.md` |
 | data-privacy-engineering | compliance | PII inventory, retention, export/erasure, anonymization. | `skills/compliance/data-privacy-engineering/SKILL.md` |
 | low-cognitive-load-ui | design | Design calm UIs: simple by default, powerful on demand. | `skills/design/low-cognitive-load-ui/SKILL.md` |
-| layered-documentation | documentation | 3-audience docs + archify diagrams. Use when documenting. | `skills/documentation/layered-documentation/SKILL.md` |
-| project-architecture-map | documentation | Living architecture map: features, modules, deps, cuts. | `skills/documentation/project-architecture-map/SKILL.md` |
+| layered-documentation | documentation | 3-audience docs on a clickable architecture map. | `skills/documentation/layered-documentation/SKILL.md` |
+| project-architecture-map | documentation | Clickable architecture map: system to file, both ways. | `skills/documentation/project-architecture-map/SKILL.md` |
 | observability | operations | Logs, metrics, traces, SLOs: see production clearly. | `skills/operations/observability/SKILL.md` |
 | anti-slop | software-development | Keep AI code clean: no duplication, dead code, or slop. | `skills/software-development/anti-slop/SKILL.md` |
 | api-design | software-development | API contracts, versioning, errors, paging, idempotency. | `skills/software-development/api-design/SKILL.md` |

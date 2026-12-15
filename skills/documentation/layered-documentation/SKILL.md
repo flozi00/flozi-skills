@@ -1,6 +1,6 @@
 ---
 name: layered-documentation
-description: "3-audience docs + archify diagrams. Use when documenting."
+description: "3-audience docs on a clickable architecture map."
 license: MIT
 compatibility: >-
   Any repo; archify skill installed for diagram generation
@@ -13,9 +13,10 @@ metadata:
 # Layered Documentation
 
 Project documentation serves three audiences with three different
-questions. Write each audience its own layer and make archify diagrams the
-visual backbone. Never mix audiences in one text — a doc for everyone is a
-doc for no one.
+questions. Write each audience its own layer and make the interactive
+architecture site the visual backbone: readers click from the whole system
+down to a file and back up. Never mix audiences in one text — a doc for
+everyone is a doc for no one.
 
 ## When to Use
 
@@ -45,7 +46,36 @@ Layer rules:
   inventory, module inventory, dependency graph, LOC metrics, and the
   removal/decoupling decisions a diagram alone cannot carry.
 
-## Archify Diagrams (the visual backbone)
+## Zoom Levels (the navigation backbone)
+
+Audiences answer *who reads*; zoom levels answer *how far in*. Generate the
+site with `project-architecture-map` (`scripts/site_gen.py`) and link every
+layer into it instead of embedding static pictures.
+
+| Zoom level | View | Entry point for |
+|---|---|---|
+| 0 System | Units (clients, services, devices, brokers) and who talks to whom | L1 starts here, L2 starts here |
+| 1 Runtime | Tiers inside one unit with a one-line principle each: client, backend, queue, cache, database, concurrency model | L2 |
+| 2 Modules | Directory tree with aggregated dependency edges | L2, L3 |
+| 3 Files | Files of a module, what each imports, which tier it serves | L3 |
+
+Rules:
+
+- L1 links to Level 0 only and says what each unit is for in plain words;
+  never to modules or files.
+- L2 walks 0 → 1 → 2 in order; each step explains the principle shown, not
+  the configuration.
+- L3 deep-links (`docs/map/index.html#struct/<module>`) to the exact module
+  or file, so reference text and diagram never drift apart.
+- Anything the scanner cannot see (devices, radios, shared topics) is curated
+  in the overrides file, not drawn in a separate picture.
+
+## Archify Diagrams (curated overlays)
+
+Archify remains the tool for hand-curated storytelling diagrams: the one
+primary path, trust boundaries, sequence flows, explainer pages. Use it where
+a narrative beats an explorable graph; use the generated site for anything
+that must stay true as the code changes.
 
 Install once per environment by telling the agent:
 
@@ -100,9 +130,11 @@ Discipline:
 - [ ] L1 passes the non-programmer test: a reader can retell what it does
 - [ ] L2 setup was executed end-to-end, not just written
 - [ ] Every L3 path resolves against the current tree
+- [ ] Interactive site regenerated after the latest structural change (`site_gen.py --check` exits 0)
+- [ ] L1 links only into Level 0; every L3 reference deep-links to a module or file in the site
 - [ ] Archify diagrams regenerated after the latest structural change
 
 ## Related Skills
 
-- `project-architecture-map` — the living feature/module map that L2/L3 link to; it carries the dependency graph, LOC metrics, and removal/decoupling decisions.
+- `project-architecture-map` — the living feature/module map and the interactive zoom site (system, runtime, modules, files) that every layer links into; it carries the dependency graph, LOC metrics, and removal/decoupling decisions.
 - `anti-slop` — when the code the docs describe needs a cleanup pass before it is worth documenting.
