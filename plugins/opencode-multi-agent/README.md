@@ -165,6 +165,31 @@ Inspect workers:
 
 Or ask the architect to use the tools directly.
 
+## Bug-hunt swarm
+
+`/bughunt [paths]` runs the protocol in
+[`bug-hunt-swarm`](../../skills/agent-orchestration/bug-hunt-swarm/SKILL.md):
+sharded read-only hunters, then independent verification, then fixes for
+confirmed findings only.
+
+| Tool | Does |
+|---|---|
+| `swarm_hunt` | Shards the repo, runs hunters (shard x lens) in waves, checks every code quote against the real file, merges duplicates, stores the ledger. |
+| `swarm_verify` | One reproducer (own worktree, must return command and output) plus N refuters (must cite verifiable counter-evidence) per finding, on a different model than the hunter. |
+| `swarm_status` | Shows the ledger; `briefs` returns fix briefs; `markFixed` records a fix with evidence. |
+
+What keeps it honest is code, not prompting: hallucinated anchors are discarded
+before any verifier runs, a reproduction without output counts for nothing, a
+refutation without a verifiable quote counts for nothing, and the final status
+comes from a fixed quorum rule (`swarm.ts`, unit-tested with `npm test`).
+Skipped shards and failed hunters are listed in the report.
+
+Options: `swarmHunterModels` (rotated across hunters), `swarmMaxHunters`
+(40), `swarmFilesPerShard` (8), `swarmConcurrency` (12). Give `hunter`,
+`reproducer` and `refuter` different models in `models`; with a single model
+the plugin warns that independence could not be enforced. Reproducers run in
+git worktrees, which start at HEAD, so commit what you want hunted.
+
 ## Goals
 
 `/goal` sets a completion condition and keeps the current session working

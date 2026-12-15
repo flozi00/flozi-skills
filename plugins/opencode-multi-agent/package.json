@@ -15,7 +15,11 @@
   },
   "devDependencies": {
     "@opencode/plugin": "2.4.4",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "@types/node": "^20.0.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "scripts": {
+    "test": "tsc -p tsconfig.test.json && node --test .build/test/"
+  }
 }

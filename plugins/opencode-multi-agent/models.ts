@@ -65,6 +65,14 @@ export interface PipelineOptions {
   goalNoProgressTurns?: number;
   /** Enable the `/loop` command. Default true. */
   loopEnabled?: boolean;
+  /** Hunter models, rotated across hunters for diversity. Default: the hunter role model. */
+  swarmHunterModels?: Array<string | ModelRef>;
+  /** Hunters per wave of `swarm_hunt`. Default 40. */
+  swarmMaxHunters?: number;
+  /** Files per shard. Default 8. */
+  swarmFilesPerShard?: number;
+  /** Concurrent hunters/verifiers in a swarm wave. Default 12. */
+  swarmConcurrency?: number;
   /** Default interval for `/loop` when none is given. Default "10 minutes". */
   defaultLoopInterval?: string;
   /** Days before a loop automation expires. Default 30. */
@@ -110,6 +118,15 @@ export function normalizeOptions(raw: unknown): PipelineOptions {
       typeof value.goalNoProgressTurns === "number"
         ? value.goalNoProgressTurns
         : 3,
+    swarmHunterModels: Array.isArray(value.swarmHunterModels)
+      ? (value.swarmHunterModels as PipelineOptions["swarmHunterModels"])
+      : undefined,
+    swarmMaxHunters:
+      typeof value.swarmMaxHunters === "number" ? value.swarmMaxHunters : 40,
+    swarmFilesPerShard:
+      typeof value.swarmFilesPerShard === "number" ? value.swarmFilesPerShard : 8,
+    swarmConcurrency:
+      typeof value.swarmConcurrency === "number" ? value.swarmConcurrency : 12,
     loopEnabled: value.loopEnabled !== false,
     defaultLoopInterval:
       typeof value.defaultLoopInterval === "string" &&

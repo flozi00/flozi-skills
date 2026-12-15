@@ -36,6 +36,7 @@ Das `skills/`-Layout ist bewusst gewählt: Es ist der Standard-Discovery-Pfad de
 <!-- skills-table:start -->
 | Skill | Kategorie | Beschreibung | Pfad |
 |---|---|---|---|
+| bug-hunt-swarm | agent-orchestration | Swarm bug hunt: cross-verified findings, no hallucinations. | `skills/agent-orchestration/bug-hunt-swarm/SKILL.md` |
 | multi-agent-pipeline | agent-orchestration | Agent pipeline: architect plans, cross-model review, build. | `skills/agent-orchestration/multi-agent-pipeline/SKILL.md` |
 | multi-harness-agents | agent-orchestration | Run agents on any harness: orca first, CLI fallback. | `skills/agent-orchestration/multi-harness-agents/SKILL.md` |
 | compliance-audit | compliance | DSGVO, ISO 27001, C5, BSI: controls, evidence, gaps. | `skills/compliance/compliance-audit/SKILL.md` |

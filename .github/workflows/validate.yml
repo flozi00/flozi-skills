@@ -52,3 +52,7 @@ jobs:
       - name: Type-check
         working-directory: plugins/${{ matrix.plugin }}
         run: npx tsc --noEmit -p tsconfig.json
+
+      - name: Unit tests
+        working-directory: plugins/${{ matrix.plugin }}
+        run: npm test --if-present

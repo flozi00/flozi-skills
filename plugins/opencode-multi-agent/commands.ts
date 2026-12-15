@@ -74,6 +74,45 @@ export async function registerCommands(
     });
 
     editor.add({
+      name: "bughunt",
+      description:
+        "Run a bug-hunt swarm: sharded hunters, independent reproduction and refutation, quorum verdicts, then verified fixes. /bughunt [paths or objective]",
+      execute: async ({ sessionID, prompt, delivery }) => {
+        await ctx.session.switchAgent({
+          sessionID,
+          agent: agentId("architect", options.agentPrefix),
+        });
+        const scope = prompt.text.trim() || "the whole repository";
+        await ctx.session.prompt({
+          ...prompt,
+          sessionID,
+          text: [
+            `Run the bug-hunt swarm protocol on: ${scope}`,
+            "",
+            "1. swarm_hunt (scope it with `paths` if the request names directories).",
+            "2. swarm_verify on every candidate. Candidates are not bugs.",
+            "3. For each DISPUTED finding run swarm_verify once more with refuters=3; if still disputed, report it as disputed, do not fix it.",
+            "4. For each CONFIRMED finding: swarm_status briefs=true, then dispatch a coder (worktree) with the fix brief, then pipeline_review with the coder's model as counterpart, then the test-agent. A fix counts only when its regression test fails before and passes after, with output.",
+            "5. swarm_status markFixed with the evidence for each fix that passed review.",
+            "6. Report: confirmed+fixed, confirmed+unfixed, disputed, unverified, plus NOT COVERED shards. Never report an unverified or refuted finding as a bug.",
+          ].join("\n"),
+          delivery,
+        });
+      },
+    });
+
+    editor.add({
+      name: "bughunt-status",
+      description: "Show the ledger of the latest bug-hunt swarm run.",
+      execute: async ({ sessionID }) => {
+        await ctx.session.prompt({
+          sessionID,
+          text: "Call swarm_status and show the ledger as returned.",
+        });
+      },
+    });
+
+    editor.add({
       name: "pipeline-status",
       description: "Show the pipeline workers for this session.",
       execute: async ({ sessionID }) => {

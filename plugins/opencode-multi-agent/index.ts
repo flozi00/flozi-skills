@@ -19,6 +19,7 @@ import {
 import { registerAutonomyTools } from "./autonomy-tools";
 import { registerCommands } from "./commands";
 import { normalizeOptions } from "./models";
+import { registerSwarmTools } from "./swarm-tools";
 import { registerTools } from "./tools";
 
 export default Plugin.define({
@@ -56,6 +57,12 @@ export default Plugin.define({
       await registerTools(ctx, options);
     } catch (error) {
       console.error("[multi-agent] failed to register pipeline tools:", error);
+    }
+
+    try {
+      await registerSwarmTools(ctx, options);
+    } catch (error) {
+      console.error("[multi-agent] failed to register swarm tools:", error);
     }
 
     try {
